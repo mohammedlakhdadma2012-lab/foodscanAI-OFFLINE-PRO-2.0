@@ -1,0 +1,1 @@
+# foodscanAI-OFFLINE-PRO-2.0
