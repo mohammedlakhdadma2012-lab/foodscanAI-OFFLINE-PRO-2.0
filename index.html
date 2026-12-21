@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d32">
+  <title>FoodScanAI OFFLINE PRO 2.0</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>🥗 FoodScanAI</h1>
+  <p>OFFLINE PRO 2.0</p>
+  <button id="themeButton">🌙 Modo oscuro</button>
+</header>
+
+<main>
+  <section class="scanner">
+    <h2>📷 Escáner de alimentos</h2>
+
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" hidden></canvas>
+
+    <div class="controls">
+      <button id="startCamera">Activar cámara</button>
+      <button id="captureButton" disabled>Tomar foto</button>
+      <button id="stopCamera" disabled>Detener cámara</button>
+    </div>
+
+    <img id="photo" alt="Foto del alimento" hidden>
+
+    <p id="status">Prepara la cámara para comenzar.</p>
+  </section>
+
+  <section class="results">
+    <h2>🔍 Resultado</h2>
+    <p id="foodName">Alimento: pendiente</p>
+    <p id="ripeness">Maduración: pendiente</p>
+    <p id="mold">Moho: pendiente</p>
+  </section>
+
+  <section class="recipes">
+    <h2>🍲 Recetas</h2>
+    <div id="recipeList">
+      Las recetas aparecerán aquí.
+    </div>
+  </section>
+
+  <section class="nutrition">
+    <h2>🥑 Información nutricional</h2>
+    <div id="nutritionInfo">
+      Selecciona un alimento para consultar sus valores.
+    </div>
+  </section>
+
+  <section class="shopping">
+    <h2>🛒 Lista de la compra</h2>
+    <input id="ingredientInput"
+      placeholder="Añadir ingrediente">
+    <button id="addIngredient">Añadir</button>
+    <ul id="shoppingList"></ul>
+  </section>
+</main>
+
+<footer>
+  <p>FoodScanAI OFFLINE PRO 2.0</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
+
