@@ -157,3 +157,16 @@ addIngredient.addEventListener("click", () => {
 
 renderShoppingList();
 
+// REGISTRAR SERVICE WORKER
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("./sw.js");
+      console.log("FoodScanAI: modo offline preparado.");
+    } catch (error) {
+      console.error("Error al registrar el modo offline:", error);
+    }
+  });
+}
+
+
