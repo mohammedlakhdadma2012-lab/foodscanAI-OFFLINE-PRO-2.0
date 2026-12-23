@@ -1,4 +1,3 @@
-
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
 const photo = document.getElementById("photo");
@@ -6,28 +5,53 @@ const photo = document.getElementById("photo");
 const startCamera = document.getElementById("startCamera");
 const captureButton = document.getElementById("captureButton");
 const stopCamera = document.getElementById("stopCamera");
+
 const statusText = document.getElementById("status");
+const foodName = document.getElementById("foodName");
+const ripeness = document.getElementById("ripeness");
+const mold = document.getElementById("mold");
+
+const themeButton = document.getElementById("themeButton");
+const ingredientInput = document.getElementById("ingredientInput");
+const addIngredient = document.getElementById("addIngredient");
+const shoppingList = document.getElementById("shoppingList");
 
 let cameraStream = null;
+let capturedPhoto = null;
+let categories = [];
 
-// Ocultar elementos al iniciar
-video.style.display = "none";
-photo.hidden = true;
+// Cargar categorías
+async function loadCategories() {
+  try {
+    const response = await fetch("./modelo/alimentos/labels.json");
+    if (!response.ok) throw new Error("No se encontró labels.json");
 
-// ACTIVAR CÁMARA
+    const data = await response.json();
+    categories = data.categorias || [];
+
+    statusText.textContent =
+      `Categorías cargadas: ${categories.length}. Modelo de IA pendiente.`;
+  } catch (error) {
+    statusText.textContent =
+      "No se pudieron cargar las categorías. Comprueba labels.json.";
+    console.error(error);
+  }
+}
+
+// Activar cámara trasera
 startCamera.addEventListener("click", async () => {
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
       video: {
         facingMode: { ideal: "environment" },
         width: { ideal: 1280 },
         height: { ideal: 720 }
-      },
-      audio: false
+      }
     });
 
     video.srcObject = cameraStream;
-    video.style.display = "block";
+    video.hidden = false;
     photo.hidden = true;
 
     await video.play();
@@ -36,16 +60,20 @@ startCamera.addEventListener("click", async () => {
     captureButton.disabled = false;
     stopCamera.disabled = false;
 
-    statusText.textContent = "Cámara activada. Coloca el alimento delante.";
+    statusText.textContent = "Cámara activada. Enfoca un alimento.";
   } catch (error) {
     statusText.textContent =
       "No se pudo activar la cámara. Comprueba los permisos.";
+    console.error(error);
   }
 });
 
-// TOMAR FOTO
+// Tomar fotografía
 captureButton.addEventListener("click", () => {
-  if (!cameraStream) return;
+  if (!cameraStream || !video.videoWidth) {
+    statusText.textContent = "Primero activa la cámara.";
+    return;
+  }
 
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
@@ -53,14 +81,19 @@ captureButton.addEventListener("click", () => {
   const context = canvas.getContext("2d");
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-  photo.src = canvas.toDataURL("image/jpeg", 0.9);
+  capturedPhoto = canvas.toDataURL("image/jpeg", 0.9);
+  photo.src = capturedPhoto;
   photo.hidden = false;
 
   statusText.textContent =
-    "Foto tomada. Todavía falta conectar el modelo de inteligencia artificial.";
+    "Fotografía capturada. Falta conectar el modelo de reconocimiento.";
+
+  foodName.textContent = "Alimento: pendiente de analizar";
+  ripeness.textContent = "Maduración: sin analizar";
+  mold.textContent = "Moho: sin analizar";
 });
 
-// DETENER CÁMARA
+// Detener cámara
 stopCamera.addEventListener("click", () => {
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
@@ -68,7 +101,7 @@ stopCamera.addEventListener("click", () => {
   }
 
   video.srcObject = null;
-  video.style.display = "none";
+  video.hidden = true;
 
   startCamera.disabled = false;
   captureButton.disabled = true;
@@ -77,96 +110,95 @@ stopCamera.addEventListener("click", () => {
   statusText.textContent = "Cámara detenida.";
 });
 
-// MODO OSCURO
-const themeButton = document.getElementById("themeButton");
-
-themeButton.addEventListener("click", () => {
-  document.body.classList.toggle("dark");
-
-  const darkMode = document.body.classList.contains("dark");
-
-  themeButton.textContent = darkMode
+// Modo oscuro
+function applyTheme() {
+  const dark = localStorage.getItem("foodscan-theme") === "dark";
+  document.body.classList.toggle("dark", dark);
+  themeButton.textContent = dark
     ? "☀️ Modo claro"
     : "🌙 Modo oscuro";
-
-  localStorage.setItem("foodscan-theme", darkMode ? "dark" : "light");
-});
-
-if (localStorage.getItem("foodscan-theme") === "dark") {
-  document.body.classList.add("dark");
-  themeButton.textContent = "☀️ Modo claro";
 }
 
-// LISTA DE LA COMPRA
-const ingredientInput = document.getElementById("ingredientInput");
-const addIngredient = document.getElementById("addIngredient");
-const shoppingList = document.getElementById("shoppingList");
+themeButton.addEventListener("click", () => {
+  const dark = document.body.classList.contains("dark");
+  localStorage.setItem("foodscan-theme", dark ? "light" : "dark");
+  applyTheme();
+});
 
-let ingredients = JSON.parse(
-  localStorage.getItem("foodscan-shopping") || "[]"
-);
+// Lista de la compra
+let shoppingItems = [];
 
-function renderShoppingList() {
+function saveShopping() {
+  localStorage.setItem(
+    "foodscan-shopping",
+    JSON.stringify(shoppingItems)
+  );
+}
+
+function renderShopping() {
   shoppingList.innerHTML = "";
 
-  ingredients.forEach((ingredient, index) => {
+  shoppingItems.forEach((item, index) => {
     const li = document.createElement("li");
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.checked = ingredient.done;
+    checkbox.checked = item.done;
 
     checkbox.addEventListener("change", () => {
-      ingredients[index].done = checkbox.checked;
-      saveShoppingList();
+      shoppingItems[index].done = checkbox.checked;
+      saveShopping();
+      renderShopping();
     });
 
-    const span = document.createElement("span");
-    span.textContent = " " + ingredient.name;
-    if (ingredient.done) {
-      span.style.textDecoration = "line-through";
+    const label = document.createElement("span");
+    label.textContent = " " + item.name + " ";
+
+    if (item.done) {
+      label.style.textDecoration = "line-through";
     }
 
-    const deleteButton = document.createElement("button");
-    deleteButton.textContent = "Eliminar";
+    const remove = document.createElement("button");
+    remove.textContent = "Eliminar";
 
-    deleteButton.addEventListener("click", () => {
-      ingredients.splice(index, 1);
-      saveShoppingList();
+    remove.addEventListener("click", () => {
+      shoppingItems.splice(index, 1);
+      saveShopping();
+      renderShopping();
     });
 
-    li.append(checkbox, span, deleteButton);
+    li.append(checkbox, label, remove);
     shoppingList.appendChild(li);
   });
 }
 
-function saveShoppingList() {
-  localStorage.setItem("foodscan-shopping", JSON.stringify(ingredients));
-  renderShoppingList();
-}
-
 addIngredient.addEventListener("click", () => {
   const name = ingredientInput.value.trim();
-
   if (!name) return;
 
-  ingredients.push({ name, done: false });
+  shoppingItems.push({ name, done: false });
   ingredientInput.value = "";
-  saveShoppingList();
+
+  saveShopping();
+  renderShopping();
 });
 
-renderShoppingList();
+function loadShopping() {
+  try {
+    shoppingItems = JSON.parse(
+      localStorage.getItem("foodscan-shopping") || "[]"
+    );
 
-// REGISTRAR SERVICE WORKER
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", async () => {
-    try {
-      await navigator.serviceWorker.register("./sw.js");
-      console.log("FoodScanAI: modo offline preparado.");
-    } catch (error) {
-      console.error("Error al registrar el modo offline:", error);
-    }
-  });
+    if (!Array.isArray(shoppingItems)) shoppingItems = [];
+  } catch {
+    shoppingItems = [];
+  }
+
+  renderShopping();
 }
 
+// Inicio
+applyTheme();
+loadShopping();
+loadCategories();
 
