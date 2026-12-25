@@ -1,0 +1,19 @@
+FOODSCANAI OFFLINE PRO 2.0
+
+ARCHIVOS DE CÓDIGO:
+- index.html: aplicación completa.
+- manifest.json: configuración instalable PWA.
+- sw.js: caché offline.
+
+ARCHIVOS QUE DEBES COPIAR DESDE TU REPOSITORIO ACTUAL:
+- modelo/model.json
+- modelo/metadata.json
+- modelo/pesos.bin (o el nombre exacto indicado dentro de model.json)
+- libs/tf.min.js
+- libs/tmImage.min.js
+
+IMPORTANTE:
+1. No inventes ni sustituyas los archivos del modelo: contienen los pesos entrenados.
+2. Abre la aplicación mediante GitHub Pages/HTTPS o un servidor local; la cámara y el service worker no funcionan correctamente abriendo index.html como archivo local.
+3. Comprueba en model.json el nombre exacto del archivo de pesos. Si indica weights.bin, conserva ese nombre y actualiza la ruta en sw.js.
+4. El modelo que tienes reconoce las clases con las que fue entrenado. Esta app no puede determinar de forma fiable moho ni maduración sin un modelo adicional entrenado para esas tareas.
