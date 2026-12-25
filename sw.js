@@ -1,45 +1,58 @@
-
-const CACHE_NAME = "foodscanai-v2";
-
-const FILES_TO_CACHE = [
+const CACHE_NAME = "foodscanai-offline-pro-2-v1";
+const APP_FILES = [
   "./",
   "./index.html",
-  "./style.css",
-  "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./modelo/model.json",
+  "./modelo/metadata.json",
+  "./modelo/pesos.bin",
+  "./libs/tf.min.js",
+  "./libs/tmImage.min.js"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(FILES_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(APP_FILES).catch(error => {
+        // Si faltan archivos del modelo o librerías, la app shell se instala igualmente.
+        console.warn("Algunos archivos todavía no están disponibles para caché:", error);
+        return cache.addAll(["./", "./index.html", "./manifest.json"]);
+      })
+    ).then(() => self.skipWaiting())
   );
-
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      )
-    )
+      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    ).then(() => self.clients.claim())
   );
-
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      return cached || fetch(event.request);
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+      return fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => {
+        if (request.mode === "navigate") return caches.match("./index.html");
+        return new Response("Recurso no disponible sin conexión.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      });
     })
   );
 });
-
