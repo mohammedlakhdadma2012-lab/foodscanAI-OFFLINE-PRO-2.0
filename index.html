@@ -2,73 +2,549 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173d32">
+  <meta name="description" content="FoodScanAI OFFLINE PRO: reconoce alimentos, consulta recetas y organiza tu lista de la compra.">
   <title>FoodScanAI OFFLINE PRO 2.0</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --bg:#f2f7f3; --surface:#ffffff; --surface2:#e8f1eb; --text:#18352b;
+      --muted:#60766b; --primary:#237a50; --primary-dark:#175c3a;
+      --border:#d6e4da; --shadow:0 8px 26px rgba(20,65,43,.08);
+      --danger:#b43b3b; --good:#28784d;
+    }
+    body.dark {
+      --bg:#101b17; --surface:#182720; --surface2:#22362b; --text:#e8f2eb;
+      --muted:#a9bdb0; --primary:#55b77d; --primary-dark:#369765;
+      --border:#30483a; --shadow:0 8px 26px rgba(0,0,0,.2);
+      --danger:#ff7777; --good:#75d69b;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--text);
+      font-family:Arial,Helvetica,sans-serif; transition:background .2s,color .2s;
+    }
+    header {
+      background:linear-gradient(135deg,#173d32,#237a50); color:#fff;
+      padding:24px 16px 20px; text-align:center;
+    }
+    header h1 { margin:0; font-size:clamp(25px,5vw,34px); }
+    header p { margin:7px 0 0; opacity:.9; }
+    .top-actions { max-width:980px; margin:12px auto 0; display:flex; justify-content:flex-end; }
+    .container { width:min(960px,calc(100% - 24px)); margin:18px auto 40px; }
+    .card {
+      background:var(--surface); border:1px solid var(--border); border-radius:18px;
+      padding:18px; margin:14px 0; box-shadow:var(--shadow);
+    }
+    h2 { font-size:20px; margin:0 0 14px; }
+    h3 { margin:0 0 8px; }
+    .muted { color:var(--muted); }
+    button, .button {
+      border:0; border-radius:11px; padding:11px 15px; font-size:15px;
+      font-weight:700; cursor:pointer; background:var(--primary); color:white;
+      transition:filter .15s,transform .15s;
+    }
+    button:hover { filter:brightness(1.06); }
+    button:active { transform:scale(.98); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    button.secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+    button.danger { background:var(--danger); color:#fff; }
+    .controls { display:flex; flex-wrap:wrap; gap:9px; margin-top:13px; }
+    .camera-frame {
+      width:100%; max-width:640px; margin:0 auto; aspect-ratio:4/3;
+      background:#0b1711; border-radius:15px; overflow:hidden; position:relative;
+      display:flex; align-items:center; justify-content:center;
+    }
+    video, canvas#photoCanvas { display:none; width:100%; height:100%; object-fit:cover; }
+    .camera-frame video, .camera-frame canvas#photoCanvas { position:absolute; inset:0; }
+    .camera-placeholder { color:#d5e5d9; text-align:center; padding:20px; }
+    .camera-placeholder .emoji { display:block; font-size:48px; margin-bottom:8px; }
+    .status { margin-top:12px; padding:11px 13px; background:var(--surface2); border-radius:10px; color:var(--muted); }
+    .status.error { color:var(--danger); }
+    .status.success { color:var(--good); }
+    .result-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+    .result-item { background:var(--surface2); border-radius:12px; padding:13px; }
+    .result-item small { display:block; color:var(--muted); margin-bottom:5px; }
+    .result-item strong { font-size:17px; }
+    .notice { border-left:4px solid var(--primary); padding:10px 12px; background:var(--surface2); border-radius:8px; color:var(--muted); font-size:14px; line-height:1.45; }
+    .recipe-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .recipe { border:1px solid var(--border); background:var(--surface); border-radius:14px; padding:14px; }
+    .recipe p { color:var(--muted); font-size:14px; line-height:1.45; }
+    .recipe .ingredients { font-size:13px; }
+    .recipe .recipe-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .recipe button { font-size:13px; padding:9px 11px; }
+    .nutrition-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .nutrient { text-align:center; background:var(--surface2); border-radius:11px; padding:12px 5px; }
+    .nutrient strong { display:block; font-size:18px; }
+    .nutrient span { color:var(--muted); font-size:12px; }
+    .shopping-add { display:flex; gap:8px; margin:12px 0; }
+    input[type="text"] {
+      min-width:0; flex:1; padding:12px; border-radius:10px; border:1px solid var(--border);
+      background:var(--bg); color:var(--text); font-size:15px;
+    }
+    .shopping-list { list-style:none; padding:0; margin:0; }
+    .shopping-list li { display:flex; align-items:center; gap:9px; padding:10px 2px; border-bottom:1px solid var(--border); }
+    .shopping-list li span { flex:1; overflow-wrap:anywhere; }
+    .shopping-list li.done span { text-decoration:line-through; color:var(--muted); }
+    .shopping-list button { padding:7px 10px; font-size:12px; }
+    .empty { color:var(--muted); padding:10px 0; }
+    .filter-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:13px; }
+    .filter-row button.active { outline:2px solid var(--primary-dark); }
+    footer { text-align:center; color:var(--muted); font-size:12px; padding:10px 0 25px; }
+    @media(max-width:520px) {
+      .card { padding:14px; }
+      .nutrition-grid { grid-template-columns:repeat(2,1fr); }
+      .controls button { flex:1 1 135px; }
+      .shopping-add { flex-wrap:wrap; }
+      .shopping-add input { flex-basis:100%; }
+    }
+  </style>
 </head>
 <body>
+  <header>
+    <h1>🥗 FoodScanAI</h1>
+    <p>OFFLINE PRO 2.0 · Escanea alimentos y descubre recetas</p>
+  </header>
 
-<header>
-  <h1>🥗 FoodScanAI</h1>
-  <p>OFFLINE PRO 2.0</p>
-  <button id="themeButton">🌙 Modo oscuro</button>
-</header>
-
-<main>
-  <section class="scanner">
-    <h2>📷 Escáner de alimentos</h2>
-
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="canvas" hidden></canvas>
-
-    <div class="controls">
-      <button id="startCamera">Activar cámara</button>
-      <button id="captureButton" disabled>Tomar foto</button>
-      <button id="stopCamera" disabled>Detener cámara</button>
+  <main class="container">
+    <div class="top-actions">
+      <button id="themeButton" class="secondary" type="button">🌙 Modo oscuro</button>
     </div>
 
-    <img id="photo" alt="Foto del alimento" hidden>
+    <section class="card">
+      <h2>📷 Escáner de alimentos</h2>
+      <div class="camera-frame">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="photoCanvas"></canvas>
+        <div id="cameraPlaceholder" class="camera-placeholder">
+          <span class="emoji">📷</span>
+          Prepara la cámara para comenzar.
+        </div>
+      </div>
+      <div class="controls">
+        <button id="startCamera" type="button">Activar cámara</button>
+        <button id="takePhoto" type="button" disabled>Tomar foto</button>
+        <button id="stopCamera" class="secondary" type="button" disabled>Detener cámara</button>
+        <button id="choosePhoto" class="secondary" type="button">Elegir imagen</button>
+        <input id="photoInput" type="file" accept="image/*" hidden>
+      </div>
+      <div id="modelStatus" class="status" role="status">Modelo sin cargar. Al activar la cámara se intentará cargar desde la carpeta modelo/.</div>
+    </section>
 
-    <p id="status">Prepara la cámara para comenzar.</p>
-  </section>
+    <section class="card">
+      <h2>🔍 Resultado</h2>
+      <div class="result-grid">
+        <div class="result-item"><small>Alimento</small><strong id="foodName">Pendiente</strong></div>
+        <div class="result-item"><small>Maduración</small><strong id="ripeness">No evaluada</strong></div>
+        <div class="result-item"><small>Moho</small><strong id="mold">No evaluado</strong></div>
+      </div>
+      <p id="resultNote" class="notice" style="margin-bottom:0">Haz una foto para analizar si corresponde a una de las clases incluidas en tu modelo.</p>
+    </section>
 
-  <section class="results">
-    <h2>🔍 Resultado</h2>
-    <p id="foodName">Alimento: pendiente</p>
-    <p id="ripeness">Maduración: pendiente</p>
-    <p id="mold">Moho: pendiente</p>
-  </section>
+    <section class="card">
+      <h2>🍲 Recetas</h2>
+      <div class="filter-row" id="recipeFilters">
+        <button class="secondary active" data-filter="Todas" type="button">Todas</button>
+        <button class="secondary" data-filter="Manzana" type="button">🍎 Manzana</button>
+        <button class="secondary" data-filter="Tomate" type="button">🍅 Tomate</button>
+        <button class="secondary" data-filter="Zanahoria" type="button">🥕 Zanahoria</button>
+        <button class="secondary" data-filter="Naranja" type="button">🍊 Naranja</button>
+      </div>
+      <div id="recipeList" class="recipe-grid"></div>
+    </section>
 
-  <section class="recipes">
-    <h2>🍲 Recetas</h2>
-    <div id="recipeList">
-      Las recetas aparecerán aquí.
-    </div>
-  </section>
+    <section class="card">
+      <h2>🥑 Información nutricional</h2>
+      <p id="nutritionTitle" class="muted">Selecciona un alimento para consultar sus valores aproximados.</p>
+      <div class="nutrition-grid">
+        <div class="nutrient"><strong id="kcal">—</strong><span>kcal</span></div>
+        <div class="nutrient"><strong id="protein">—</strong><span>Proteínas (g)</span></div>
+        <div class="nutrient"><strong id="carbs">—</strong><span>Carbohidratos (g)</span></div>
+        <div class="nutrient"><strong id="fiber">—</strong><span>Fibra (g)</span></div>
+      </div>
+      <p class="muted" style="font-size:12px;margin-bottom:0">Valores orientativos por cada 100 g de alimento; pueden variar según variedad y madurez.</p>
+    </section>
 
-  <section class="nutrition">
-    <h2>🥑 Información nutricional</h2>
-    <div id="nutritionInfo">
-      Selecciona un alimento para consultar sus valores.
-    </div>
-  </section>
+    <section class="card">
+      <h2>🛒 Lista de la compra</h2>
+      <div class="shopping-add">
+        <input id="shoppingInput" type="text" placeholder="Escribe un ingrediente..." maxlength="90">
+        <button id="addShopping" type="button">Añadir</button>
+      </div>
+      <p id="shoppingCount" class="muted">0 productos</p>
+      <ul id="shoppingList" class="shopping-list"></ul>
+      <div class="controls">
+        <button id="clearShopping" class="danger" type="button">Vaciar lista</button>
+      </div>
+    </section>
 
-  <section class="shopping">
-    <h2>🛒 Lista de la compra</h2>
-    <input id="ingredientInput"
-      placeholder="Añadir ingrediente">
-    <button id="addIngredient">Añadir</button>
-    <ul id="shoppingList"></ul>
-  </section>
-</main>
+    <footer>FoodScanAI OFFLINE PRO 2.0 · Los datos de la lista y el tema se guardan en este dispositivo.</footer>
+  </main>
 
-<footer>
-  <p>FoodScanAI OFFLINE PRO 2.0</p>
-</footer>
+  <!-- Estas librerías deben estar guardadas localmente para trabajar sin Internet. -->
+  <script src="./libs/tf.min.js"></script>
+  <script src="./libs/tmImage.min.js"></script>
+  <script>
+    "use strict";
 
-<script src="app.js"></script>
+    const MODEL_URL = "./modelo/model.json";
+    const METADATA_URL = "./modelo/metadata.json";
+    const $ = (id) => document.getElementById(id);
+
+    const video = $("video");
+    const canvas = $("photoCanvas");
+    const ctx = canvas.getContext("2d");
+    let stream = null;
+    let model = null;
+    let modelPromise = null;
+    let currentFood = "";
+
+    const foodInfo = {
+      "Manzana": { emoji:"🍎", kcal:52, protein:0.3, carbs:13.8, fiber:2.4 },
+      "Tomate": { emoji:"🍅", kcal:18, protein:0.9, carbs:3.9, fiber:1.2 },
+      "Zanahoria": { emoji:"🥕", kcal:41, protein:0.9, carbs:9.6, fiber:2.8 },
+      "Naranja": { emoji:"🍊", kcal:47, protein:0.9, carbs:11.8, fiber:2.4 }
+    };
+
+    const recipes = [
+      {food:"Manzana",title:"Avena con manzana",ingredients:["1 manzana","40 g de avena","150 ml de leche o bebida vegetal","Canela"],steps:"Corta la manzana. Calienta la avena con la leche y añade la manzana y la canela."},
+      {food:"Manzana",title:"Ensalada de manzana",ingredients:["1 manzana","Lechuga","Nueces","Aceite de oliva","Limón"],steps:"Lava y corta la fruta y la lechuga. Añade nueces y aliña con aceite y limón."},
+      {food:"Manzana",title:"Manzana asada",ingredients:["2 manzanas","Canela","Un poco de agua"],steps:"Retira el corazón, añade canela y un poco de agua. Hornea hasta que estén tiernas."},
+      {food:"Manzana",title:"Tostada con manzana",ingredients:["2 rebanadas de pan","1 manzana","Queso fresco","Canela"],steps:"Tuesta el pan, coloca queso fresco y láminas finas de manzana. Añade canela."},
+      {food:"Manzana",title:"Batido de manzana",ingredients:["1 manzana","1 yogur natural","100 ml de leche","Canela"],steps:"Lava y trocea la manzana. Tritura con el yogur, la leche y la canela."},
+      {food:"Manzana",title:"Compota casera",ingredients:["3 manzanas","Un poco de agua","Canela"],steps:"Pela y trocea las manzanas. Cocina a fuego suave con agua y canela hasta que se deshagan."},
+      {food:"Manzana",title:"Brochetas de fruta",ingredients:["1 manzana","1 plátano","Uvas","Mandarina"],steps:"Lava y corta la fruta en trozos. Ensarta alternando los colores."},
+      {food:"Manzana",title:"Yogur con manzana",ingredients:["1 manzana","1 yogur natural","Avena","Canela"],steps:"Corta la manzana en dados y mézclala con el yogur, la avena y la canela."},
+      {food:"Manzana",title:"Tortitas de manzana",ingredients:["1 manzana rallada","1 huevo","4 cucharadas de avena","Canela"],steps:"Mezcla los ingredientes. Cocina pequeñas porciones en una sartén antiadherente."},
+      {food:"Manzana",title:"Ensalada crujiente",ingredients:["1 manzana","Zanahoria rallada","Pasas","Limón"],steps:"Ralla la zanahoria, corta la manzana y mezcla con pasas y unas gotas de limón."},
+
+      {food:"Tomate",title:"Ensalada de tomate",ingredients:["2 tomates","Aceite de oliva","Sal","Orégano"],steps:"Lava y corta los tomates. Aliña con aceite, una pizca de sal y orégano."},
+      {food:"Tomate",title:"Tostada con tomate",ingredients:["Pan","1 tomate maduro","Aceite de oliva"],steps:"Tuesta el pan, ralla el tomate y repártelo por encima con un poco de aceite."},
+      {food:"Tomate",title:"Gazpacho sencillo",ingredients:["3 tomates","1/2 pepino","1/4 pimiento","Agua","Aceite de oliva"],steps:"Lava y trocea las verduras. Tritura todo y enfría antes de servir."},
+      {food:"Tomate",title:"Pasta con tomate",ingredients:["Pasta","2 tomates","Ajo","Aceite de oliva","Albahaca"],steps:"Cuece la pasta. Cocina el tomate troceado con ajo y aceite y mezcla con la pasta."},
+      {food:"Tomate",title:"Tomate relleno",ingredients:["2 tomates grandes","Arroz cocido","Maíz","Queso fresco"],steps:"Vacía con cuidado los tomates y mezcla la pulpa con arroz, maíz y queso. Rellena."},
+      {food:"Tomate",title:"Salsa de tomate casera",ingredients:["4 tomates","1/2 cebolla","Aceite de oliva","Orégano"],steps:"Sofríe la cebolla, añade el tomate troceado y cocina a fuego suave. Tritura si lo prefieres."},
+      {food:"Tomate",title:"Brochetas caprese",ingredients:["Tomates cherry","Queso mozzarella","Albahaca"],steps:"Alterna tomate y mozzarella en palillos. Añade albahaca y un poco de aceite."},
+      {food:"Tomate",title:"Tortilla de tomate",ingredients:["2 huevos","1 tomate","Cebolla","Aceite de oliva"],steps:"Saltea el tomate y la cebolla. Añade el huevo batido y cocina la tortilla."},
+      {food:"Tomate",title:"Sopa de tomate",ingredients:["3 tomates","1/2 cebolla","Caldo de verduras","Aceite de oliva"],steps:"Cocina la cebolla y el tomate. Añade caldo, deja hervir y tritura."},
+      {food:"Tomate",title:"Arroz con tomate",ingredients:["Arroz cocido","2 tomates","Maíz","Guisantes"],steps:"Cocina el tomate troceado, añade el arroz, el maíz y los guisantes y mezcla."},
+
+      {food:"Zanahoria",title:"Crema de zanahoria",ingredients:["3 zanahorias","1 patata","1/2 cebolla","Caldo de verduras"],steps:"Trocea las verduras, cuécelas en caldo hasta que estén tiernas y tritura."},
+      {food:"Zanahoria",title:"Ensalada de zanahoria",ingredients:["2 zanahorias","Limón","Aceite de oliva","Perejil"],steps:"Ralla las zanahorias y aliña con limón, aceite y perejil."},
+      {food:"Zanahoria",title:"Palitos al horno",ingredients:["3 zanahorias","Aceite de oliva","Pimentón suave"],steps:"Corta en bastones, mezcla con aceite y pimentón y hornea hasta que estén tiernos."},
+      {food:"Zanahoria",title:"Bizcocho de zanahoria",ingredients:["2 zanahorias ralladas","2 huevos","Harina","Levadura","Canela"],steps:"Mezcla los ingredientes, vierte en un molde y hornea hasta que esté hecho."},
+      {food:"Zanahoria",title:"Zumo de zanahoria",ingredients:["2 zanahorias","1 naranja","Agua"],steps:"Lava y pela las zanahorias. Tritura con la naranja y un poco de agua."},
+      {food:"Zanahoria",title:"Arroz con verduras",ingredients:["Arroz","1 zanahoria","Guisantes","Pimiento"],steps:"Saltea las verduras, añade el arroz cocido y mezcla hasta que esté caliente."},
+      {food:"Zanahoria",title:"Tortitas de zanahoria",ingredients:["1 zanahoria rallada","1 huevo","Avena molida","Un poco de leche"],steps:"Mezcla todo hasta formar una masa. Cocina pequeñas tortitas en una sartén."},
+      {food:"Zanahoria",title:"Hummus de zanahoria",ingredients:["1 zanahoria cocida","Garbanzos cocidos","Limón","Aceite de oliva"],steps:"Tritura la zanahoria y los garbanzos con limón y aceite hasta lograr una crema."},
+      {food:"Zanahoria",title:"Pasta con zanahoria",ingredients:["Pasta","1 zanahoria","Queso rallado","Aceite de oliva"],steps:"Cuece la pasta. Saltea la zanahoria rallada y mézclala con la pasta."},
+      {food:"Zanahoria",title:"Ensalada arcoíris",ingredients:["1 zanahoria","Maíz","Tomate","Lechuga"],steps:"Lava y corta las verduras. Mezcla en un bol y aliña al gusto."},
+
+      {food:"Naranja",title:"Ensalada de naranja",ingredients:["1 naranja","Lechuga","Nueces","Aceite de oliva"],steps:"Pela y corta la naranja. Mezcla con lechuga y nueces y aliña suavemente."},
+      {food:"Naranja",title:"Batido de naranja",ingredients:["1 naranja","1 yogur natural","1/2 plátano"],steps:"Pela la naranja, retira las semillas y tritura con el yogur y el plátano."},
+      {food:"Naranja",title:"Naranja con canela",ingredients:["1 naranja","Canela"],steps:"Pela la naranja, córtala en rodajas y espolvorea un poco de canela."},
+      {food:"Naranja",title:"Bizcocho de naranja",ingredients:["1 naranja","2 huevos","Harina","Levadura","Aceite de oliva suave"],steps:"Mezcla zumo y ralladura de naranja con el resto de ingredientes. Hornea hasta que esté hecho."},
+      {food:"Naranja",title:"Pollo a la naranja",ingredients:["Pechuga de pollo","1 naranja","Cebolla","Aceite de oliva"],steps:"Cocina el pollo y la cebolla. Añade zumo de naranja y deja reducir la salsa."},
+      {food:"Naranja",title:"Yogur con naranja",ingredients:["1 naranja","1 yogur natural","Avena"],steps:"Pela y trocea la naranja. Sírvela sobre el yogur con avena."},
+      {food:"Naranja",title:"Helado rápido de naranja",ingredients:["2 naranjas","1 yogur natural"],steps:"Congela los gajos de naranja y tritúralos con yogur hasta obtener una textura cremosa."},
+      {food:"Naranja",title:"Agua aromatizada",ingredients:["1 naranja","1 litro de agua","Hojas de menta"],steps:"Lava y corta la naranja. Añádela al agua con menta y deja reposar en frío."},
+      {food:"Naranja",title:"Tostada dulce de naranja",ingredients:["Pan","Queso fresco","1 naranja","Canela"],steps:"Tuesta el pan, añade queso fresco y naranja en trozos. Termina con canela."},
+      {food:"Naranja",title:"Ensalada de fruta cítrica",ingredients:["1 naranja","1 manzana","1 kiwi","Uvas"],steps:"Lava, pela y corta la fruta. Mezcla y sirve fresca."}
+    ];
+
+    function setStatus(message, type="") {
+      const el = $("modelStatus");
+      el.textContent = message;
+      el.className = "status" + (type ? " " + type : "");
+    }
+
+    async function loadModel() {
+      if (model) return model;
+      if (modelPromise) return modelPromise;
+      modelPromise = (async () => {
+        if (!window.tmImage) {
+          throw new Error("No se han encontrado las librerías locales. Comprueba ./libs/tf.min.js y ./libs/tmImage.min.js.");
+        }
+        setStatus("Cargando modelo de reconocimiento...");
+        const loaded = await tmImage.load(MODEL_URL, METADATA_URL);
+        model = loaded;
+        setStatus("Modelo cargado correctamente. Ya puedes analizar una foto.", "success");
+        return model;
+      })();
+      try {
+        return await modelPromise;
+      } catch (error) {
+        modelPromise = null;
+        throw error;
+      }
+    }
+
+    async function startCamera() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Este navegador no permite acceder a la cámara. Abre la web mediante HTTPS o localhost.");
+        }
+        await loadModel();
+        if (stream) stopCamera();
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio:false,
+          video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1280 }, height:{ ideal:960 } }
+        });
+        video.srcObject = stream;
+        video.style.display = "block";
+        canvas.style.display = "none";
+        $("cameraPlaceholder").style.display = "none";
+        await video.play();
+        $("takePhoto").disabled = false;
+        $("stopCamera").disabled = false;
+        setStatus("Cámara activa. Coloca el alimento en el centro y pulsa «Tomar foto».", "success");
+      } catch (error) {
+        setStatus("No se pudo iniciar: " + error.message, "error");
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      video.style.display = "none";
+      $("takePhoto").disabled = true;
+      $("stopCamera").disabled = true;
+      if (!canvas.dataset.hasPhoto) $("cameraPlaceholder").style.display = "block";
+      setStatus("Cámara detenida.");
+    }
+
+    async function analyzeCanvas() {
+      if (!canvas.width || !canvas.height) {
+        setStatus("Primero toma una foto o elige una imagen.", "error");
+        return;
+      }
+      try {
+        const loadedModel = await loadModel();
+        setStatus("Analizando imagen...");
+        const predictions = await loadedModel.predict(canvas);
+        if (!predictions || !predictions.length) throw new Error("El modelo no ha devuelto predicciones.");
+        predictions.sort((a,b) => b.probability - a.probability);
+        const predicted = predictions[0].className;
+        const matched = Object.keys(foodInfo).find(name =>
+          name.toLowerCase() === String(predicted).trim().toLowerCase()
+        );
+        if (!matched) {
+          $("foodName").textContent = predicted || "No reconocido";
+          $("ripeness").textContent = "No evaluada";
+          $("mold").textContent = "No evaluado";
+          $("resultNote").textContent = "La clase detectada no coincide con las cuatro clases configuradas (Manzana, Tomate, Zanahoria y Naranja). Revisa las etiquetas de metadata.json.";
+          currentFood = "";
+          clearNutrition();
+          renderRecipes("Todas");
+          setStatus("Análisis terminado, pero la etiqueta no coincide con las clases esperadas.", "error");
+          return;
+        }
+        currentFood = matched;
+        $("foodName").textContent = foodInfo[matched].emoji + " " + matched;
+        $("ripeness").textContent = "No evaluada";
+        $("mold").textContent = "No evaluado";
+        $("resultNote").textContent = "El modelo actual reconoce el tipo de alimento. No está entrenado para determinar maduración ni detectar moho; para eso haría falta entrenar clases adicionales con imágenes específicas.";
+        showNutrition(matched);
+        renderRecipes(matched);
+        setStatus("Análisis completado: " + matched + ".", "success");
+      } catch (error) {
+        setStatus("Error al analizar: " + error.message, "error");
+      }
+    }
+
+    async function takePhoto() {
+      if (!stream || video.readyState < 2) {
+        setStatus("Activa la cámara y espera a que aparezca la imagen.", "error");
+        return;
+      }
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.dataset.hasPhoto = "true";
+      video.style.display = "none";
+      canvas.style.display = "block";
+      await analyzeCanvas();
+    }
+
+    function showNutrition(food) {
+      const n = foodInfo[food];
+      $("nutritionTitle").textContent = food + " · valores aproximados por 100 g";
+      $("kcal").textContent = n.kcal;
+      $("protein").textContent = n.protein;
+      $("carbs").textContent = n.carbs;
+      $("fiber").textContent = n.fiber;
+    }
+    function clearNutrition() {
+      $("nutritionTitle").textContent = "Selecciona un alimento para consultar sus valores aproximados.";
+      ["kcal","protein","carbs","fiber"].forEach(id => $(id).textContent = "—");
+    }
+
+    function renderRecipes(filter="Todas") {
+      const list = $("recipeList");
+      list.innerHTML = "";
+      const shown = recipes.filter(r => filter === "Todas" || r.food === filter);
+      shown.forEach((recipe, index) => {
+        const article = document.createElement("article");
+        article.className = "recipe";
+        const title = document.createElement("h3");
+        title.textContent = foodInfo[recipe.food].emoji + " " + recipe.title;
+        const description = document.createElement("p");
+        description.textContent = "Ingrediente principal: " + recipe.food;
+        const ingredients = document.createElement("p");
+        ingredients.className = "ingredients";
+        ingredients.textContent = "Ingredientes: " + recipe.ingredients.join(", ");
+        const steps = document.createElement("p");
+        steps.textContent = "Preparación: " + recipe.steps;
+        const actions = document.createElement("div");
+        actions.className = "recipe-actions";
+        const add = document.createElement("button");
+        add.type = "button";
+        add.textContent = "Añadir ingredientes";
+        add.addEventListener("click", () => {
+          recipe.ingredients.forEach(item => addShoppingItem(item));
+          renderShopping();
+        });
+        actions.append(add);
+        article.append(title, description, ingredients, steps, actions);
+        list.append(article);
+      });
+    }
+
+    let activeFilter = "Todas";
+    $("recipeFilters").addEventListener("click", event => {
+      const button = event.target.closest("button[data-filter]");
+      if (!button) return;
+      activeFilter = button.dataset.filter;
+      $("recipeFilters").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === button));
+      renderRecipes(activeFilter);
+    });
+
+    function getShopping() {
+      try { return JSON.parse(localStorage.getItem("foodscan-shopping") || "[]"); }
+      catch { return []; }
+    }
+    function saveShopping(items) {
+      localStorage.setItem("foodscan-shopping", JSON.stringify(items));
+    }
+    function addShoppingItem(name) {
+      const clean = String(name).trim();
+      if (!clean) return;
+      const items = getShopping();
+      if (!items.some(item => item.name.toLowerCase() === clean.toLowerCase())) {
+        items.push({name:clean, done:false});
+        saveShopping(items);
+      }
+    }
+    function renderShopping() {
+      const items = getShopping();
+      const list = $("shoppingList");
+      list.innerHTML = "";
+      $("shoppingCount").textContent = items.length + (items.length === 1 ? " producto" : " productos");
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = "Tu lista está vacía.";
+        list.append(li);
+        return;
+      }
+      items.forEach((item,index) => {
+        const li = document.createElement("li");
+        if (item.done) li.classList.add("done");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = !!item.done;
+        check.setAttribute("aria-label","Marcar " + item.name);
+        check.addEventListener("change", () => {
+          const latest = getShopping();
+          latest[index].done = check.checked;
+          saveShopping(latest);
+          renderShopping();
+        });
+        const span = document.createElement("span");
+        span.textContent = item.name;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "danger";
+        remove.textContent = "Eliminar";
+        remove.addEventListener("click", () => {
+          const latest = getShopping();
+          latest.splice(index,1);
+          saveShopping(latest);
+          renderShopping();
+        });
+        li.append(check,span,remove);
+        list.append(li);
+      });
+    }
+
+    $("addShopping").addEventListener("click", () => {
+      const input = $("shoppingInput");
+      if (!input.value.trim()) return;
+      addShoppingItem(input.value);
+      input.value = "";
+      renderShopping();
+    });
+    $("shoppingInput").addEventListener("keydown", event => {
+      if (event.key === "Enter") $("addShopping").click();
+    });
+    $("clearShopping").addEventListener("click", () => {
+      if (!getShopping().length) return;
+      if (confirm("¿Quieres vaciar toda la lista de la compra?")) {
+        saveShopping([]);
+        renderShopping();
+      }
+    });
+
+    $("themeButton").addEventListener("click", () => {
+      const dark = document.body.classList.toggle("dark");
+      localStorage.setItem("foodscan-theme", dark ? "dark" : "light");
+      $("themeButton").textContent = dark ? "☀️ Modo claro" : "🌙 Modo oscuro";
+    });
+    if (localStorage.getItem("foodscan-theme") === "dark") {
+      document.body.classList.add("dark");
+      $("themeButton").textContent = "☀️ Modo claro";
+    }
+
+    $("startCamera").addEventListener("click", startCamera);
+    $("takePhoto").addEventListener("click", takePhoto);
+    $("stopCamera").addEventListener("click", stopCamera);
+    $("choosePhoto").addEventListener("click", () => $("photoInput").click());
+    $("photoInput").addEventListener("change", async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        image.onload = async () => {
+          const maxSide = 1600;
+          const scale = Math.min(1, maxSide / Math.max(image.width,image.height));
+          canvas.width = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          ctx.drawImage(image,0,0,canvas.width,canvas.height);
+          canvas.dataset.hasPhoto = "true";
+          URL.revokeObjectURL(objectUrl);
+          video.style.display = "none";
+          canvas.style.display = "block";
+          $("cameraPlaceholder").style.display = "none";
+          await analyzeCanvas();
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          setStatus("No se pudo abrir la imagen seleccionada.", "error");
+        };
+        image.src = objectUrl;
+      } catch (error) {
+        setStatus("Error al cargar la imagen: " + error.message, "error");
+      }
+      event.target.value = "";
+    });
+
+    renderRecipes("Todas");
+    renderShopping();
+    clearNutrition();
+  </script>
 </body>
 </html>
-
