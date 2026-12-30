@@ -4,58 +4,241 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d32">
-  <meta name="description" content="FoodScanAI PRO 2.0: análisis visual de alimentos y recetas con IA.">
+  <meta name="description" content="FoodScanAI PRO 2.0: análisis visual de alimentos y chat IA conectado.">
   <title>FoodScanAI PRO 2.0</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#0d1915; --panel:#142720; --panel2:#1b342a;
+      --green:#65d69a; --green2:#2e9c69; --text:#f2f7f3;
+      --muted:#a9bdb1; --line:#2c493b; --danger:#ff8f86;
+    }
+    * { box-sizing:border-box }
+    body {
+      margin:0; min-height:100vh; color:var(--text);
+      background:radial-gradient(circle at top,#1b3b2d 0,#0d1915 48%);
+      font-family:system-ui,-apple-system,Segoe UI,sans-serif;
+    }
+    header { padding:25px 16px 18px; text-align:center }
+    .logo { font-size:42px }
+    h1 { margin:5px 0; font-size:clamp(23px,5vw,32px) }
+    header p { margin:6px 0 0; color:var(--muted) }
+    main { width:min(100% - 24px,850px); margin:0 auto 40px; display:grid; gap:16px }
+    .card {
+      background:rgba(20,39,32,.96); border:1px solid var(--line);
+      border-radius:20px; padding:18px; box-shadow:0 12px 35px #0003;
+    }
+    h2 { margin:0 0 13px; font-size:19px }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:12px }
+    button,.file-label {
+      border:0; border-radius:12px; padding:12px 15px; font:inherit;
+      font-weight:700; cursor:pointer; color:#082016; background:var(--green);
+    }
+    button.secondary,.file-label { background:var(--panel2); color:var(--text); border:1px solid var(--line) }
+    button:disabled { opacity:.5; cursor:not-allowed }
+    input[type=file] { display:none }
+    #preview {
+      display:none; width:100%; max-height:330px; object-fit:contain;
+      border-radius:14px; margin-top:12px; background:#09110e;
+    }
+    .status { color:var(--muted); font-size:13px; margin-top:10px; min-height:18px }
+    .result {
+      white-space:pre-wrap; line-height:1.6; background:#0e1e17;
+      border:1px solid var(--line); padding:14px; border-radius:14px;
+      min-height:80px;
+    }
+    .chat-log {
+      display:flex; flex-direction:column; gap:9px; max-height:340px;
+      overflow:auto; margin:10px 0 14px;
+    }
+    .bubble { padding:11px 13px; border-radius:14px; max-width:92%; white-space:pre-wrap; line-height:1.45 }
+    .bubble.user { align-self:flex-end; background:#245d42 }
+    .bubble.bot { align-self:flex-start; background:#20372c; border:1px solid var(--line) }
+    .chat-form { display:flex; gap:8px }
+    .chat-form input {
+      min-width:0; flex:1; border-radius:12px; border:1px solid var(--line);
+      background:#0e1e17; color:var(--text); padding:12px; font:inherit;
+    }
+    .hint { color:var(--muted); font-size:12px; line-height:1.5 }
+    .error { color:var(--danger) }
+    footer { text-align:center; color:var(--muted); font-size:12px; padding:0 15px 25px }
+    @media (max-width:520px) {
+      .card { padding:15px }
+      .chat-form { flex-direction:column }
+      .chat-form button { width:100% }
+      .actions button,.actions .file-label { flex:1; text-align:center }
+    }
+  </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/">🥗 FoodScanAI <span>PRO 2.0</span></a>
-  <span class="online">● IA preparada</span>
-</header>
-<main>
-  <section class="hero">
-    <p class="eyebrow">ANÁLISIS INTELIGENTE DE ALIMENTOS</p>
-    <h1>Conoce mejor lo que comes.</h1>
-    <p>Haz una foto de una fruta o verdura para conocer qué alimento parece ser, observar su estado y descubrir recetas.</p>
-  </section>
+  <header>
+    <div class="logo">🥗</div>
+    <h1>FoodScanAI PRO 2.0</h1>
+    <p>Analiza alimentos y habla con la IA sobre el resultado.</p>
+  </header>
 
-  <section class="panel">
-    <h2>📷 Analizar alimento</h2>
-    <p class="muted">Selecciona una imagen o utiliza la cámara trasera.</p>
-    <div class="upload-area">
-      <video id="camera" autoplay playsinline muted hidden></video>
-      <img id="preview" alt="Vista previa del alimento" hidden>
-      <div id="placeholder" class="placeholder">🥑<br><span>Tu imagen aparecerá aquí</span></div>
-    </div>
-    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-    <div class="actions">
-      <button id="choosePhoto" class="secondary" type="button">Elegir foto</button>
-      <button id="startCamera" class="secondary" type="button">Abrir cámara</button>
-      <button id="takePhoto" type="button" hidden>Hacer foto</button>
-      <button id="stopCamera" class="secondary" type="button" hidden>Cerrar cámara</button>
-    </div>
-    <button id="analyze" class="primary wide" type="button" disabled>Analizar con IA</button>
-    <p id="analysisStatus" class="status" role="status"></p>
-    <article id="analysisResult" class="result" hidden></article>
-  </section>
+  <main>
+    <section class="card">
+      <h2>📷 Analizar alimento</h2>
+      <p class="hint">Haz una foto clara del alimento o selecciona una imagen.</p>
+      <div class="actions">
+        <label class="file-label" for="imageInput">Elegir foto</label>
+        <input id="imageInput" type="file" accept="image/*" capture="environment">
+        <button id="analyzeBtn" disabled>Analizar con IA</button>
+      </div>
+      <img id="preview" alt="Vista previa del alimento">
+      <div id="analysisStatus" class="status">Selecciona una fotografía para empezar.</div>
+    </section>
 
-  <section class="panel chat-panel">
-    <h2>💬 Habla con FoodScanAI</h2>
-    <p class="muted">Pregunta sobre frutas, verduras, recetas, ingredientes y conservación.</p>
-    <div id="chatMessages" class="messages" aria-live="polite">
-      <div class="bubble assistant">¡Hola! Soy FoodScanAI. ¿Qué alimento o receta quieres consultar?</div>
-    </div>
-    <form id="chatForm" class="chat-form">
-      <label class="sr-only" for="chatInput">Escribe tu pregunta</label>
-      <input id="chatInput" maxlength="2000" placeholder="Escribe tu pregunta..." autocomplete="off" required>
-      <button class="primary" type="submit">Enviar</button>
-    </form>
-    <p id="chatStatus" class="status" role="status"></p>
-  </section>
-  <p class="disclaimer">La IA puede equivocarse. Una fotografía no permite confirmar que un alimento sea seguro. Si ves moho o tienes dudas sobre su estado, no lo consumas.</p>
-</main>
-<footer>FoodScanAI PRO 2.0 · Proyecto en desarrollo</footer>
+    <section class="card">
+      <h2>🔍 Resultado</h2>
+      <div id="analysisResult" class="result">Aquí aparecerá el análisis breve.</div>
+      <p class="hint">El análisis es visual y orientativo. No puede confirmar la seguridad del alimento ni detectar problemas internos.</p>
+    </section>
+
+    <section class="card">
+      <h2>💬 Chat conectado al análisis</h2>
+      <p class="hint">Pregunta por el alimento analizado, su estado o recetas. El chat recibirá automáticamente el último resultado.</p>
+      <div id="chatLog" class="chat-log" aria-live="polite">
+        <div class="bubble bot">¡Hola! Analiza un alimento y después pregúntame lo que quieras sobre él.</div>
+      </div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" maxlength="2000" placeholder="Ej.: ¿Qué receta puedo hacer?" autocomplete="off">
+        <button id="sendBtn" type="submit">Enviar</button>
+      </form>
+      <div id="chatStatus" class="status"></div>
+    </section>
+  </main>
+
+  <footer>FoodScanAI PRO 2.0 · La IA puede equivocarse. Comprueba siempre el alimento con un adulto.</footer>
+
+  <script>
+    const imageInput = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const analysisStatus = document.getElementById("analysisStatus");
+    const analysisResult = document.getElementById("analysisResult");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatLog = document.getElementById("chatLog");
+    const chatStatus = document.getElementById("chatStatus");
+    const sendBtn = document.getElementById("sendBtn");
+
+    let imageData = "";
+    let currentAnalysis = "";
+    let chatHistory = [];
+
+    function setStatus(element, message, isError = false) {
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+    }
+
+    function addBubble(role, text) {
+      const bubble = document.createElement("div");
+      bubble.className = `bubble ${role === "user" ? "user" : "bot"}`;
+      bubble.textContent = text;
+      chatLog.appendChild(bubble);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setStatus(analysisStatus, "El archivo no es una imagen.", true);
+        return;
+      }
+      if (file.size > 7 * 1024 * 1024) {
+        setStatus(analysisStatus, "La foto pesa demasiado. Selecciona una de menos de 7 MB.", true);
+        imageInput.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        imageData = reader.result;
+        preview.src = imageData;
+        preview.style.display = "block";
+        analyzeBtn.disabled = false;
+        setStatus(analysisStatus, "Foto lista para analizar.");
+      };
+      reader.onerror = () => setStatus(analysisStatus, "No se pudo leer la imagen.", true);
+      reader.readAsDataURL(file);
+    });
+
+    analyzeBtn.addEventListener("click", async () => {
+      if (!imageData) return;
+      analyzeBtn.disabled = true;
+      setStatus(analysisStatus, "Analizando la fotografía…");
+      analysisResult.textContent = "La IA está revisando la imagen…";
+
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: imageData })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudo analizar la imagen.");
+
+        currentAnalysis = data.analysis;
+        analysisResult.textContent = currentAnalysis;
+        chatHistory = [];
+        addBubble("bot", "Ya tengo el resultado del análisis. Puedes preguntarme sobre este alimento.");
+        setStatus(analysisStatus, "Análisis terminado.");
+      } catch (error) {
+        analysisResult.textContent = "No se pudo completar el análisis.";
+        setStatus(analysisStatus, error.message, true);
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+    });
+
+    chatForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = chatInput.value.trim();
+      if (!message) return;
+
+      addBubble("user", message);
+      chatInput.value = "";
+      sendBtn.disabled = true;
+      setStatus(chatStatus, "La IA está escribiendo…");
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            analysis: currentAnalysis,
+            history: chatHistory
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudo enviar el mensaje.");
+
+        addBubble("assistant", data.answer);
+        chatHistory.push({ role: "user", content: message });
+        chatHistory.push({ role: "assistant", content: data.answer });
+        chatHistory = chatHistory.slice(-8);
+        setStatus(chatStatus, "");
+      } catch (error) {
+        addBubble("assistant", `Error: ${error.message}`);
+        setStatus(chatStatus, error.message, true);
+      } finally {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
+
+    fetch("/api/status")
+      .then(response => response.json())
+      .then(data => {
+        if (!data.configured) {
+          setStatus(analysisStatus, "El servidor todavía no tiene configurada la clave de IA.", true);
+        }
+      })
+      .catch(() => setStatus(analysisStatus, "No se pudo conectar con el servidor.", true));
+  </script>
 </body>
 </html>
