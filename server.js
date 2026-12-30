@@ -1,157 +1,197 @@
-import "dotenv/config";
+
 import express from "express";
+import OpenAI from "openai";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const app = express();
+const PORT = process.env.PORT || 3000;
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const app = express();
 
 app.use(express.json({ limit: "12mb" }));
-app.use(express.static(path.join(__dirname, "public")));
 
-const PORT = Number(process.env.PORT || 3000);
-const MODEL = process.env.OPENAI_MODEL || "gpt-6.3-astra";
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
 
-function requireApiKey(res) {
-  if (!process.env.OPENAI_API_KEY) {
-    res.status(503).json({
-      error: "Falta configurar OPENAI_API_KEY en el servidor."
-    });
-    return false;
-  }
-  return true;
-}
+const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
-async function askOpenAI(input, instructions) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      store: false,
-      instructions,
-      input
-    })
+// Comprobar configuración
+app.get("/api/status", (req, res) => {
+  res.json({
+    online: true,
+    aiConfigured: Boolean(process.env.OPENAI_API_KEY),
+    app: "FoodScanAI PRO 2.0"
   });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const message = data?.error?.message || `Error de OpenAI (${response.status})`;
-    throw new Error(message);
-  }
-
-  const answer = (data.output || [])
-    .filter(item => item.type === "message")
-    .flatMap(item => item.content || [])
-    .filter(part => part.type === "output_text")
-    .map(part => part.text)
-    .join("\n")
-    .trim();
-
-  if (!answer) throw new Error("La IA no ha devuelto texto. Inténtalo otra vez.");
-  return answer;
-}
-
-app.get("/api/status", (_req, res) => {
-  res.json({ ok: true, configured: Boolean(process.env.OPENAI_API_KEY) });
 });
 
+// ANALIZAR FOTOGRAFÍAS
 app.post("/api/analyze", async (req, res) => {
-  if (!requireApiKey(res)) return;
-
-  const { image } = req.body || {};
-  if (typeof image !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(image)) {
-    return res.status(400).json({ error: "Selecciona una imagen JPG, PNG o WEBP." });
-  }
-  if (image.length > 10 * 1024 * 1024) {
-    return res.status(413).json({ error: "La imagen es demasiado grande. Prueba con una foto más pequeña." });
-  }
-
-  const instructions = [
-    "Eres el asistente de análisis visual de FoodScanAI PRO 2.0.",
-    "Analiza solo lo que realmente se vea en la fotografía.",
-    "Identifica el alimento con cuidado. Distingue naranja, mandarina y pomelo; si no puedes diferenciarlos, indica que la identificación es probable.",
-    "Evalúa únicamente señales externas visibles de maduración y moho. No afirmes que un alimento es seguro para comer ni que está libre de contaminación interna.",
-    "Responde SIEMPRE en español y de forma muy breve, exactamente con estos campos:",
-    "Alimento: ...",
-    "Maduración: ...",
-    "Moho: ...",
-    "Estado visual: ...",
-    "Conclusión: ...",
-    "Si la imagen no muestra claramente un alimento, dilo y no inventes un resultado.",
-    "Usa 'No se aprecia' cuando no haya evidencia visual suficiente."
-  ].join("\n");
-
   try {
-    const answer = await askOpenAI([{
-      role: "user",
-      content: [
-        { type: "input_text", text: "Analiza este alimento y devuelve el informe breve solicitado." },
-        { type: "input_image", image_url: image, detail: "high" }
-      ]
-    }], instructions);
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(503).json({
+        error: "Falta configurar OPENAI_API_KEY en el servidor."
+      });
+    }
 
-    res.json({ analysis: answer });
+    const { image } = req.body;
+
+    if (
+      typeof image !== "string" ||
+      !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image)
+    ) {
+      return res.status(400).json({
+        error: "La fotografía no es válida."
+      });
+    }
+
+    if (image.length > 11_000_000) {
+      return res.status(413).json({
+        error: "La fotografía es demasiado grande."
+      });
+    }
+
+    const response = await openai.responses.create({
+      model: MODEL,
+      instructions: `
+Eres FoodScanAI, un asistente especializado en alimentos.
+
+Analiza fotografías de frutas y verduras.
+
+Responde en español y de forma clara.
+
+Incluye:
+1. Alimento identificado.
+2. Estado visual: fresco, maduro o posiblemente deteriorado.
+3. Señales visibles de moho, si existen.
+4. Observaciones sobre su aspecto.
+5. Recomendación general.
+
+No inventes información que no puedas observar.
+Si no identificas el alimento, dilo.
+No asegures que un alimento es seguro para comer
+solo por su apariencia.
+      `,
+      input: [{
+        role: "user",
+        content: [
+          {
+            type: "input_text",
+            text: "Analiza este alimento."
+          },
+          {
+            type: "input_image",
+            image_url: image,
+            detail: "high"
+          }
+        ]
+      }]
+    });
+
+    res.json({
+      analysis: response.output_text
+    });
+
   } catch (error) {
-    console.error("Error en /api/analyze:", error.message);
-    res.status(502).json({ error: error.message || "No se pudo analizar la imagen." });
+    console.error("Error de análisis:", error.message);
+
+    res.status(500).json({
+      error: "No se pudo analizar la fotografía. Comprueba el servidor y la API."
+    });
   }
 });
 
+// CHAT FOODSCANAI
 app.post("/api/chat", async (req, res) => {
-  if (!requireApiKey(res)) return;
-
-  const { message, analysis, history } = req.body || {};
-  if (typeof message !== "string" || !message.trim()) {
-    return res.status(400).json({ error: "Escribe un mensaje." });
-  }
-  if (message.length > 2000) {
-    return res.status(400).json({ error: "El mensaje es demasiado largo." });
-  }
-
-  const safeHistory = Array.isArray(history)
-    ? history.slice(-8).filter(m =>
-        m && ["user", "assistant"].includes(m.role) &&
-        typeof m.content === "string"
-      ).map(m => ({ role: m.role, content: m.content.slice(0, 1500) }))
-    : [];
-
-  const context = analysis && typeof analysis === "string"
-    ? `Último análisis de FoodScanAI:\n${analysis.slice(0, 3000)}`
-    : "Todavía no hay ningún análisis de alimento.";
-
-  const instructions = [
-    "Eres el chat de FoodScanAI PRO 2.0. Responde en español, claro y breve.",
-    "El análisis y el chat están conectados: usa el último análisis como contexto sin pedir al usuario que repita el alimento.",
-    "Puedes responder dudas sobre el alimento, maduración, señales visibles de moho y recetas.",
-    "No asegures que un alimento es seguro para consumir basándote solo en una foto. Si hay moho o deterioro, recomienda no probarlo y pedir ayuda a un adulto.",
-    "No inventes datos nutricionales exactos. Si das una estimación, indícalo.",
-    context
-  ].join("\n\n");
-
-  const input = [
-    ...safeHistory,
-    { role: "user", content: message.trim() }
-  ];
-
   try {
-    const answer = await askOpenAI(input, instructions);
-    res.json({ answer });
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(503).json({
+        error: "Falta configurar OPENAI_API_KEY en el servidor."
+      });
+    }
+
+    const { message, context, history } = req.body;
+
+    if (
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.length > 4000
+    ) {
+      return res.status(400).json({
+        error: "El mensaje no es válido."
+      });
+    }
+
+    const safeHistory = Array.isArray(history)
+      ? history.slice(-20).filter(item =>
+          item &&
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string"
+        ).map(item => ({
+          role: item.role,
+          content: item.content.slice(0, 4000)
+        }))
+      : [];
+
+    const response = await openai.responses.create({
+      model: MODEL,
+      instructions: `
+Eres FoodScanAI PRO 2.0.
+
+Tu función es ayudar con:
+- Frutas y verduras.
+- Identificación de alimentos.
+- Maduración y deterioro visual.
+- Moho visible.
+- Recetas.
+- Información nutricional aproximada.
+
+Responde siempre en español.
+Sé claro y breve.
+Utiliza el análisis de la fotografía como contexto
+cuando esté disponible.
+No inventes resultados ni afirmes que puedes ver
+una fotografía si no se ha enviado.
+`,
+      input: [
+        {
+          role: "developer",
+          content: "Análisis del alimento:\n" +
+            (typeof context === "string"
+              ? context.slice(0, 6000)
+              : "Todavía no hay análisis.")
+        },
+        ...safeHistory,
+        {
+          role: "user",
+          content: message.trim()
+        }
+      ]
+    });
+
+    res.json({
+      reply: response.output_text
+    });
+
   } catch (error) {
-    console.error("Error en /api/chat:", error.message);
-    res.status(502).json({ error: error.message || "No se pudo responder al chat." });
+    console.error("Error del chat:", error.message);
+
+    res.status(500).json({
+      error: "No se pudo responder. Comprueba la conexión con OpenAI."
+    });
   }
 });
 
-app.get("*", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+// SERVIR LA WEB
+app.use(express.static(__dirname));
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
 app.listen(PORT, () => {
-  console.log(`FoodScanAI PRO 2.0 disponible en http://localhost:${PORT}`);
+  console.log(`FoodScanAI PRO 2.0 activo en el puerto ${PORT}`);
 });
+
