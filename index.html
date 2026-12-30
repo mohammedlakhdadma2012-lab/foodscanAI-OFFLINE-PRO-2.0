@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d32">
+  <meta name="description" content="FoodScanAI PRO 2.0: análisis visual de alimentos y recetas con IA.">
+  <title>FoodScanAI PRO 2.0</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">🥗 FoodScanAI <span>PRO 2.0</span></a>
+  <span class="online">● IA preparada</span>
+</header>
+<main>
+  <section class="hero">
+    <p class="eyebrow">ANÁLISIS INTELIGENTE DE ALIMENTOS</p>
+    <h1>Conoce mejor lo que comes.</h1>
+    <p>Haz una foto de una fruta o verdura para conocer qué alimento parece ser, observar su estado y descubrir recetas.</p>
+  </section>
+
+  <section class="panel">
+    <h2>📷 Analizar alimento</h2>
+    <p class="muted">Selecciona una imagen o utiliza la cámara trasera.</p>
+    <div class="upload-area">
+      <video id="camera" autoplay playsinline muted hidden></video>
+      <img id="preview" alt="Vista previa del alimento" hidden>
+      <div id="placeholder" class="placeholder">🥑<br><span>Tu imagen aparecerá aquí</span></div>
+    </div>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+    <div class="actions">
+      <button id="choosePhoto" class="secondary" type="button">Elegir foto</button>
+      <button id="startCamera" class="secondary" type="button">Abrir cámara</button>
+      <button id="takePhoto" type="button" hidden>Hacer foto</button>
+      <button id="stopCamera" class="secondary" type="button" hidden>Cerrar cámara</button>
+    </div>
+    <button id="analyze" class="primary wide" type="button" disabled>Analizar con IA</button>
+    <p id="analysisStatus" class="status" role="status"></p>
+    <article id="analysisResult" class="result" hidden></article>
+  </section>
+
+  <section class="panel chat-panel">
+    <h2>💬 Habla con FoodScanAI</h2>
+    <p class="muted">Pregunta sobre frutas, verduras, recetas, ingredientes y conservación.</p>
+    <div id="chatMessages" class="messages" aria-live="polite">
+      <div class="bubble assistant">¡Hola! Soy FoodScanAI. ¿Qué alimento o receta quieres consultar?</div>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <label class="sr-only" for="chatInput">Escribe tu pregunta</label>
+      <input id="chatInput" maxlength="2000" placeholder="Escribe tu pregunta..." autocomplete="off" required>
+      <button class="primary" type="submit">Enviar</button>
+    </form>
+    <p id="chatStatus" class="status" role="status"></p>
+  </section>
+  <p class="disclaimer">La IA puede equivocarse. Una fotografía no permite confirmar que un alimento sea seguro. Si ves moho o tienes dudas sobre su estado, no lo consumas.</p>
+</main>
+<footer>FoodScanAI PRO 2.0 · Proyecto en desarrollo</footer>
+</body>
+</html>
