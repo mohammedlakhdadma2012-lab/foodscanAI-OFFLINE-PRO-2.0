@@ -1,244 +1,477 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173d32">
-  <meta name="description" content="FoodScanAI PRO 2.0: análisis visual de alimentos y chat IA conectado.">
-  <title>FoodScanAI PRO 2.0</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg:#0d1915; --panel:#142720; --panel2:#1b342a;
-      --green:#65d69a; --green2:#2e9c69; --text:#f2f7f3;
-      --muted:#a9bdb1; --line:#2c493b; --danger:#ff8f86;
-    }
-    * { box-sizing:border-box }
-    body {
-      margin:0; min-height:100vh; color:var(--text);
-      background:radial-gradient(circle at top,#1b3b2d 0,#0d1915 48%);
-      font-family:system-ui,-apple-system,Segoe UI,sans-serif;
-    }
-    header { padding:25px 16px 18px; text-align:center }
-    .logo { font-size:42px }
-    h1 { margin:5px 0; font-size:clamp(23px,5vw,32px) }
-    header p { margin:6px 0 0; color:var(--muted) }
-    main { width:min(100% - 24px,850px); margin:0 auto 40px; display:grid; gap:16px }
-    .card {
-      background:rgba(20,39,32,.96); border:1px solid var(--line);
-      border-radius:20px; padding:18px; box-shadow:0 12px 35px #0003;
-    }
-    h2 { margin:0 0 13px; font-size:19px }
-    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:12px }
-    button,.file-label {
-      border:0; border-radius:12px; padding:12px 15px; font:inherit;
-      font-weight:700; cursor:pointer; color:#082016; background:var(--green);
-    }
-    button.secondary,.file-label { background:var(--panel2); color:var(--text); border:1px solid var(--line) }
-    button:disabled { opacity:.5; cursor:not-allowed }
-    input[type=file] { display:none }
-    #preview {
-      display:none; width:100%; max-height:330px; object-fit:contain;
-      border-radius:14px; margin-top:12px; background:#09110e;
-    }
-    .status { color:var(--muted); font-size:13px; margin-top:10px; min-height:18px }
-    .result {
-      white-space:pre-wrap; line-height:1.6; background:#0e1e17;
-      border:1px solid var(--line); padding:14px; border-radius:14px;
-      min-height:80px;
-    }
-    .chat-log {
-      display:flex; flex-direction:column; gap:9px; max-height:340px;
-      overflow:auto; margin:10px 0 14px;
-    }
-    .bubble { padding:11px 13px; border-radius:14px; max-width:92%; white-space:pre-wrap; line-height:1.45 }
-    .bubble.user { align-self:flex-end; background:#245d42 }
-    .bubble.bot { align-self:flex-start; background:#20372c; border:1px solid var(--line) }
-    .chat-form { display:flex; gap:8px }
-    .chat-form input {
-      min-width:0; flex:1; border-radius:12px; border:1px solid var(--line);
-      background:#0e1e17; color:var(--text); padding:12px; font:inherit;
-    }
-    .hint { color:var(--muted); font-size:12px; line-height:1.5 }
-    .error { color:var(--danger) }
-    footer { text-align:center; color:var(--muted); font-size:12px; padding:0 15px 25px }
-    @media (max-width:520px) {
-      .card { padding:15px }
-      .chat-form { flex-direction:column }
-      .chat-form button { width:100% }
-      .actions button,.actions .file-label { flex:1; text-align:center }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173d32">
+<title>FoodScanAI PRO 2.0</title>
+
+<style>
+:root {
+  --bg:#f2f6f3;
+  --panel:#ffffff;
+  --text:#19362c;
+  --muted:#718078;
+  --green:#176b4c;
+  --border:#dce7df;
+}
+body.dark {
+  --bg:#101b17;
+  --panel:#1b2b24;
+  --text:#edf7ef;
+  --muted:#a6b8ad;
+  --green:#42a879;
+  --border:#34483d;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  transition:.2s;
+}
+header {
+  background:#173d32;
+  color:white;
+  padding:15px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;
+  top:0;
+  z-index:5;
+}
+header h2 {margin:0;font-size:19px}
+button {
+  border:0;
+  border-radius:10px;
+  padding:12px 16px;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:bold;
+}
+.theme {
+  background:#31594b;
+  color:white;
+}
+main {
+  max-width:750px;
+  margin:auto;
+  padding:16px;
+}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:16px;
+}
+h3 {margin-top:0}
+.camera {
+  width:100%;
+  aspect-ratio:4/3;
+  background:#17251e;
+  border-radius:12px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.camera video,.camera img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.camera video {display:none}
+.camera img {display:none}
+.placeholder {color:white;text-align:center}
+.actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+}
+.primary {background:var(--green);color:white}
+.secondary {background:var(--border);color:var(--text)}
+button:disabled {opacity:.45;cursor:not-allowed}
+.status {
+  color:var(--muted);
+  font-size:13px;
+  margin-top:12px;
+}
+.result {
+  white-space:pre-wrap;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+input[type=file] {display:none}
+#chatMessages {
+  height:280px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:8px 0;
+}
+.message {
+  padding:11px;
+  border-radius:12px;
+  max-width:90%;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
+.user {background:var(--green);color:white;align-self:flex-end}
+.bot {background:var(--bg);align-self:flex-start}
+.chatInput {
+  display:flex;
+  gap:8px;
+}
+.chatInput input {
+  flex:1;
+  min-width:0;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  border-radius:10px;
+  padding:12px;
+  font-size:15px;
+}
+footer {
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  padding:20px;
+}
+</style>
 </head>
+
 <body>
-  <header>
-    <div class="logo">🥗</div>
-    <h1>FoodScanAI PRO 2.0</h1>
-    <p>Analiza alimentos y habla con la IA sobre el resultado.</p>
-  </header>
 
-  <main>
-    <section class="card">
-      <h2>📷 Analizar alimento</h2>
-      <p class="hint">Haz una foto clara del alimento o selecciona una imagen.</p>
-      <div class="actions">
-        <label class="file-label" for="imageInput">Elegir foto</label>
-        <input id="imageInput" type="file" accept="image/*" capture="environment">
-        <button id="analyzeBtn" disabled>Analizar con IA</button>
-      </div>
-      <img id="preview" alt="Vista previa del alimento">
-      <div id="analysisStatus" class="status">Selecciona una fotografía para empezar.</div>
-    </section>
+<header>
+  <h2>🥗 FoodScanAI PRO 2.0</h2>
+  <button class="theme" id="themeButton">☀️ / 🌙</button>
+</header>
 
-    <section class="card">
-      <h2>🔍 Resultado</h2>
-      <div id="analysisResult" class="result">Aquí aparecerá el análisis breve.</div>
-      <p class="hint">El análisis es visual y orientativo. No puede confirmar la seguridad del alimento ni detectar problemas internos.</p>
-    </section>
+<main>
 
-    <section class="card">
-      <h2>💬 Chat conectado al análisis</h2>
-      <p class="hint">Pregunta por el alimento analizado, su estado o recetas. El chat recibirá automáticamente el último resultado.</p>
-      <div id="chatLog" class="chat-log" aria-live="polite">
-        <div class="bubble bot">¡Hola! Analiza un alimento y después pregúntame lo que quieras sobre él.</div>
-      </div>
-      <form id="chatForm" class="chat-form">
-        <input id="chatInput" maxlength="2000" placeholder="Ej.: ¿Qué receta puedo hacer?" autocomplete="off">
-        <button id="sendBtn" type="submit">Enviar</button>
-      </form>
-      <div id="chatStatus" class="status"></div>
-    </section>
-  </main>
+<section class="panel">
+  <h3>📸 Analizar alimento</h3>
 
-  <footer>FoodScanAI PRO 2.0 · La IA puede equivocarse. Comprueba siempre el alimento con un adulto.</footer>
+  <div class="camera">
+    <video id="video" autoplay playsinline muted></video>
+    <img id="photo" alt="Fotografía capturada">
+    <div class="placeholder" id="placeholder">
+      <div style="font-size:45px">🍎</div>
+      <p>Abre la cámara o selecciona una foto</p>
+    </div>
+  </div>
 
-  <script>
-    const imageInput = document.getElementById("imageInput");
-    const preview = document.getElementById("preview");
-    const analyzeBtn = document.getElementById("analyzeBtn");
-    const analysisStatus = document.getElementById("analysisStatus");
-    const analysisResult = document.getElementById("analysisResult");
-    const chatForm = document.getElementById("chatForm");
-    const chatInput = document.getElementById("chatInput");
-    const chatLog = document.getElementById("chatLog");
-    const chatStatus = document.getElementById("chatStatus");
-    const sendBtn = document.getElementById("sendBtn");
+  <div class="actions">
+    <button class="primary" id="startCamera">📷 Abrir cámara</button>
+    <button class="primary" id="capture" disabled>Tomar foto</button>
+    <button class="secondary" id="retake" hidden>Repetir</button>
+    <button class="secondary" id="stopCamera" disabled>Detener cámara</button>
+  </div>
 
-    let imageData = "";
-    let currentAnalysis = "";
-    let chatHistory = [];
+  <div class="actions">
+    <label class="secondary" for="fileInput">🖼️ Subir fotografía</label>
+    <input id="fileInput" type="file" accept="image/*">
+    <button class="primary" id="analyze" disabled>🔍 Analizar con IA</button>
+  </div>
 
-    function setStatus(element, message, isError = false) {
-      element.textContent = message;
-      element.classList.toggle("error", isError);
+  <p class="status" id="cameraStatus">Cámara preparada.</p>
+</section>
+
+<section class="panel">
+  <h3>🔬 Resultado del análisis</h3>
+  <div id="result" class="result">
+    Aquí aparecerá el análisis del alimento.
+  </div>
+  <p class="status" id="analysisStatus"></p>
+</section>
+
+<section class="panel">
+  <h3>💬 Chat FoodScanAI</h3>
+  <p class="status">Pregunta sobre tu alimento y su análisis.</p>
+
+  <div id="chatMessages">
+    <div class="message bot">
+      ¡Hola! Soy el asistente de FoodScanAI. Puedes preguntarme sobre alimentos, maduración, moho y recetas.
+    </div>
+  </div>
+
+  <div class="chatInput">
+    <input id="chatInput" placeholder="Escribe tu mensaje..." maxlength="4000">
+    <button class="primary" id="send">Enviar</button>
+  </div>
+  <p class="status" id="chatStatus"></p>
+</section>
+
+</main>
+
+<footer>
+  FoodScanAI PRO 2.0 · Análisis visual de alimentos
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let stream = null;
+let photoData = null;
+let lastAnalysis = "";
+let chatHistory = [];
+
+const video = $("video");
+const photo = $("photo");
+const canvas = document.createElement("canvas");
+
+// MODO CLARO / OSCURO
+if (localStorage.getItem("foodscan-theme") === "dark") {
+  document.body.classList.add("dark");
+}
+
+$("themeButton").onclick = () => {
+  document.body.classList.toggle("dark");
+  const theme = document.body.classList.contains("dark")
+    ? "dark" : "light";
+
+  localStorage.setItem("foodscan-theme", theme);
+};
+
+// CÁMARA
+async function startCamera() {
+  try {
+    stopCamera();
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: {ideal:"environment"},
+        width: {ideal:1280},
+        height: {ideal:960}
+      }
+    });
+
+    video.srcObject = stream;
+    video.style.display = "block";
+    photo.style.display = "none";
+    $("placeholder").style.display = "none";
+
+    await video.play();
+
+    $("capture").disabled = false;
+    $("stopCamera").disabled = false;
+    $("cameraStatus").textContent = "Cámara activa.";
+
+  } catch (error) {
+    $("cameraStatus").textContent =
+      "No se pudo abrir la cámara: " + error.message;
+  }
+}
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  video.srcObject = null;
+  $("stopCamera").disabled = true;
+}
+
+$("startCamera").onclick = startCamera;
+$("stopCamera").onclick = stopCamera;
+
+// CAPTURAR FOTO
+$("capture").onclick = () => {
+  if (!video.videoWidth) return;
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0);
+
+  photoData = canvas.toDataURL("image/jpeg", 0.85);
+
+  showPhoto();
+  stopCamera();
+
+  $("cameraStatus").textContent = "Fotografía capturada.";
+};
+
+function showPhoto() {
+  photo.src = photoData;
+  photo.style.display = "block";
+  video.style.display = "none";
+  $("placeholder").style.display = "none";
+
+  $("capture").disabled = true;
+  $("retake").hidden = false;
+  $("analyze").disabled = false;
+}
+
+// REPETIR FOTO
+$("retake").onclick = async () => {
+  photoData = null;
+  $("analyze").disabled = true;
+  $("retake").hidden = true;
+  photo.style.display = "none";
+  $("placeholder").style.display = "flex";
+  await startCamera();
+};
+
+// SUBIR FOTO
+$("fileInput").onchange = event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    $("cameraStatus").textContent = "Selecciona una imagen válida.";
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    $("cameraStatus").textContent = "La imagen supera los 10 MB.";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    photoData = reader.result;
+    stopCamera();
+    showPhoto();
+    $("cameraStatus").textContent = "Fotografía cargada.";
+  };
+
+  reader.readAsDataURL(file);
+};
+
+// ANALIZAR FOTO CON IA
+$("analyze").onclick = async () => {
+  if (!photoData) return;
+
+  $("analyze").disabled = true;
+  $("analysisStatus").textContent = "Analizando fotografía...";
+  $("result").textContent = "";
+
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({image:photoData})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Error de análisis");
     }
 
-    function addBubble(role, text) {
-      const bubble = document.createElement("div");
-      bubble.className = `bubble ${role === "user" ? "user" : "bot"}`;
-      bubble.textContent = text;
-      chatLog.appendChild(bubble);
-      chatLog.scrollTop = chatLog.scrollHeight;
+    lastAnalysis = data.analysis || data.result || data.message;
+
+    if (!lastAnalysis) {
+      throw new Error("El servidor no devolvió un análisis.");
     }
 
-    imageInput.addEventListener("change", () => {
-      const file = imageInput.files?.[0];
-      if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        setStatus(analysisStatus, "El archivo no es una imagen.", true);
-        return;
-      }
-      if (file.size > 7 * 1024 * 1024) {
-        setStatus(analysisStatus, "La foto pesa demasiado. Selecciona una de menos de 7 MB.", true);
-        imageInput.value = "";
-        return;
-      }
+    $("result").textContent = lastAnalysis;
+    $("analysisStatus").textContent = "Análisis terminado.";
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        imageData = reader.result;
-        preview.src = imageData;
-        preview.style.display = "block";
-        analyzeBtn.disabled = false;
-        setStatus(analysisStatus, "Foto lista para analizar.");
-      };
-      reader.onerror = () => setStatus(analysisStatus, "No se pudo leer la imagen.", true);
-      reader.readAsDataURL(file);
-    });
+    // El chat recibe el análisis como contexto
+    chatHistory = [];
 
-    analyzeBtn.addEventListener("click", async () => {
-      if (!imageData) return;
-      analyzeBtn.disabled = true;
-      setStatus(analysisStatus, "Analizando la fotografía…");
-      analysisResult.textContent = "La IA está revisando la imagen…";
+  } catch (error) {
+    $("analysisStatus").textContent = error.message;
+  } finally {
+    $("analyze").disabled = false;
+  }
+};
 
-      try {
-        const response = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image: imageData })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "No se pudo analizar la imagen.");
+// CHAT CONECTADO AL ANÁLISIS
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
 
-        currentAnalysis = data.analysis;
-        analysisResult.textContent = currentAnalysis;
-        chatHistory = [];
-        addBubble("bot", "Ya tengo el resultado del análisis. Puedes preguntarme sobre este alimento.");
-        setStatus(analysisStatus, "Análisis terminado.");
-      } catch (error) {
-        analysisResult.textContent = "No se pudo completar el análisis.";
-        setStatus(analysisStatus, error.message, true);
-      } finally {
-        analyzeBtn.disabled = false;
-      }
-    });
+  $("chatMessages").appendChild(div);
+  $("chatMessages").scrollTop =
+    $("chatMessages").scrollHeight;
+}
 
-    chatForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const message = chatInput.value.trim();
-      if (!message) return;
+async function sendMessage() {
+  const input = $("chatInput");
+  const message = input.value.trim();
 
-      addBubble("user", message);
-      chatInput.value = "";
-      sendBtn.disabled = true;
-      setStatus(chatStatus, "La IA está escribiendo…");
+  if (!message) return;
 
-      try {
-        const response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message,
-            analysis: currentAnalysis,
-            history: chatHistory
-          })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "No se pudo enviar el mensaje.");
+  input.value = "";
+  addMessage(message, "user");
 
-        addBubble("assistant", data.answer);
-        chatHistory.push({ role: "user", content: message });
-        chatHistory.push({ role: "assistant", content: data.answer });
-        chatHistory = chatHistory.slice(-8);
-        setStatus(chatStatus, "");
-      } catch (error) {
-        addBubble("assistant", `Error: ${error.message}`);
-        setStatus(chatStatus, error.message, true);
-      } finally {
-        sendBtn.disabled = false;
-        chatInput.focus();
-      }
-    });
+  $("send").disabled = true;
+  $("chatStatus").textContent = "FoodScanAI está respondiendo...";
 
-    fetch("/api/status")
-      .then(response => response.json())
-      .then(data => {
-        if (!data.configured) {
-          setStatus(analysisStatus, "El servidor todavía no tiene configurada la clave de IA.", true);
-        }
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        message,
+        context: lastAnalysis,
+        history: chatHistory
       })
-      .catch(() => setStatus(analysisStatus, "No se pudo conectar con el servidor.", true));
-  </script>
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Error en el chat");
+    }
+
+    const answer = data.reply || data.response;
+
+    if (!answer) {
+      throw new Error("No se recibió una respuesta.");
+    }
+
+    addMessage(answer, "bot");
+
+    chatHistory.push(
+      {role:"user", content:message},
+      {role:"assistant", content:answer}
+    );
+
+    // Mantener un historial reciente para el servidor
+    if (chatHistory.length > 20) {
+      chatHistory = chatHistory.slice(-20);
+    }
+
+    $("chatStatus").textContent = "";
+
+  } catch (error) {
+    $("chatStatus").textContent = error.message;
+  } finally {
+    $("send").disabled = false;
+  }
+}
+
+$("send").onclick = sendMessage;
+
+$("chatInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
+});
+
+// LIMPIEZA DE CÁMARA
+window.addEventListener("pagehide", stopCamera);
+
+if (!navigator.mediaDevices?.getUserMedia) {
+  $("cameraStatus").textContent =
+    "La cámara requiere HTTPS o localhost.";
+}
+</script>
+
 </body>
 </html>
+
