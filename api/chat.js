@@ -1,0 +1,57 @@
+const MODEL = "qwen/qwen3.8-27b";
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Método no permitido." });
+  }
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({ error: "Falta configurar GROQ_API_KEY en las variables de entorno de Vercel." });
+  }
+
+  const message = req.body?.message;
+  if (typeof message !== "string" || !message.trim() || message.length > 2000) {
+    return res.status(400).json({ error: "Escribe una pregunta de hasta 2000 caracteres." });
+  }
+
+  const history = Array.isArray(req.body.history)
+    ? req.body.history.slice(-8)
+        .filter(item => ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string")
+        .map(item => ({ role: item.role, content: item.content.slice(0, 2000) }))
+    : [];
+
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [
+          {
+            role: "system",
+            content: "Eres FoodScanAI. Responde en español, de forma clara y útil, sobre frutas, verduras, recetas, ingredientes y conservación. Da recetas sencillas. No diagnostiques enfermedades ni asegures que un alimento es seguro basándote solo en una foto. Si hay dudas sobre moho o deterioro, recomienda no consumirlo y consultar a una persona adulta."
+          },
+          ...history,
+          { role: "user", content: message.trim() }
+        ],
+        temperature: 0.5,
+        max_completion_tokens: 700
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      return res.status(response.status >= 400 && response.status < 600 ? response.status : 502)
+        .json({ error: data.error?.message || "Error del servicio de IA." });
+    }
+    const reply = data.choices?.[0]?.message?.content?.trim();
+    if (!reply) return res.status(502).json({ error: "La IA no devolvió una respuesta." });
+    return res.status(200).json({ reply });
+  } catch (error) {
+    return res.status(500).json({ error: "Error de conexión con el servicio de IA." });
+  }
+}
