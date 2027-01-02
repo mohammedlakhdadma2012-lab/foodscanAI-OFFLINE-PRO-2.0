@@ -16,7 +16,7 @@ INSTALACION EN VERCEL
    No pegues la clave en index.html ni en script.js.
 3. Opcionalmente puedes configurar:
    GROQ_VISION_MODEL = meta-llama/llama-4-scout-17b-16e-instruct
-   GROQ_CHAT_MODEL = qwen/qwen3-32b
+   GROQ_CHAT_MODEL = qwen/qwen3.8-27b
    Los modelos deben estar disponibles en tu cuenta/proveedor. Si el proveedor indica que un modelo no existe o no está habilitado, cambia el valor por un modelo disponible compatible.
 4. Guarda los cambios y realiza un nuevo despliegue (Redeploy).
 
