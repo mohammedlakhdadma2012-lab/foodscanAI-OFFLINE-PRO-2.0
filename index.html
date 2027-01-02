@@ -6,64 +6,75 @@
   <meta name="theme-color" content="#173d32">
   <title>FoodScanAI PRO 2.0</title>
   <style>
-    :root{--bg:#f2f6f3;--panel:#fff;--text:#19362c;--muted:#60766c;--green:#176b4b;--line:#dce8e0;--shadow:0 8px 26px #173d3212}
-    [data-theme="dark"]{--bg:#102820;--panel:#19392e;--text:#edf7f0;--muted:#b6c9bd;--green:#48b47c;--line:#315244;--shadow:0 8px 26px #0003}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
-    header{padding:22px 16px;text-align:center;background:#173d32;color:#fff}header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#d7e8dd}
-    main{max-width:760px;margin:18px auto;padding:0 14px 36px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:var(--shadow)}
-    h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted);font-size:14px}
-    button,.file-label{border:0;border-radius:12px;padding:12px 15px;background:var(--green);color:white;font-weight:650;font-size:15px;cursor:pointer}
-    button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
-    .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.preview{width:100%;max-height:380px;object-fit:contain;background:#0c1b15;border-radius:14px;display:none;margin-top:12px}
-    video{width:100%;max-height:380px;object-fit:cover;background:#0c1b15;border-radius:14px;display:none;margin-top:12px}
-    textarea,input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--text);font:inherit}
-    textarea{min-height:90px;resize:vertical}.result{white-space:pre-wrap;line-height:1.55;margin-top:12px}
-    .status{font-size:13px;color:var(--muted);margin-top:9px;min-height:20px}.recipe{border-top:1px solid var(--line);padding:12px 0}.recipe:first-of-type{border-top:0}
-    .hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:12px;padding:8px}
-    @media(min-width:600px){main{padding:0 20px}.panel{padding:20px}}
+    :root{--bg:#f1f6f2;--panel:#fff;--text:#19362c;--muted:#66786e;--green:#176b4a;--green2:#e5f3e9;--line:#dce8df;--danger:#a92d2d;--shadow:0 8px 28px #173d3212}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    header{background:#173d32;color:#fff;padding:22px 16px;text-align:center}header h1{margin:0;font-size:23px}header p{margin:5px 0 0;color:#d4e7dc}
+    main{max-width:980px;margin:20px auto;padding:0 14px 40px;display:grid;gap:16px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:var(--shadow)}
+    h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}button,.filelabel{border:0;border-radius:12px;padding:12px 15px;background:var(--green);color:white;font-weight:700;font-size:14px;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#e8f0eb;color:var(--text)}.danger{background:#a92d2d}
+    .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.cameraWrap{background:#102820;border-radius:14px;overflow:hidden;min-height:180px;display:grid;place-items:center}
+    video{width:100%;max-height:420px;object-fit:contain;display:none}#preview{max-width:100%;max-height:420px;display:none}.placeholder{color:#d5e5dc;padding:28px;text-align:center}
+    #status{margin-top:10px;color:var(--muted);font-size:14px}.result{display:none}.resultGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+    .stat{background:#f4f8f5;border:1px solid var(--line);border-radius:12px;padding:11px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:16px}
+    .warning{background:#fff0ef;border:1px solid #f1c7c3;color:#762323;border-radius:12px;padding:12px;margin-top:12px}
+    .recipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}.recipe{border:1px solid var(--line);border-radius:13px;padding:13px;background:#fbfdfb}.recipe h3{margin:0 0 7px;font-size:16px}.recipe p{margin:5px 0}
+    .chatlog{height:310px;overflow:auto;background:#f7faf8;border:1px solid var(--line);border-radius:13px;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .bubble{max-width:88%;padding:10px 12px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#dcefe2}.bot{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+    .chatrow{display:flex;gap:8px;margin-top:10px}.chatrow input{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+    .chatHint{font-size:13px;color:var(--muted);margin:8px 0 0}.busy{opacity:.7;pointer-events:none}
+    @media(min-width:800px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
   </style>
 </head>
 <body>
-<header>
-  <h1>🥗 FoodScanAI PRO 2.0</h1>
-  <p>Analiza alimentos, descubre recetas y pregunta a la IA</p>
-</header>
+<header><h1>🥗 FoodScanAI PRO 2.0</h1><p>Analiza alimentos, consulta su estado y descubre recetas</p></header>
 <main>
   <section class="panel">
-    <div class="actions" style="justify-content:flex-end;margin-top:0"><button id="themeButton" class="secondary" type="button">🌙 Cambiar tema</button></div>
-    <h2>📷 Analizar alimento</h2>
-    <p class="muted">Haz una foto con la cámara o selecciona una imagen.</p>
-    <video id="camera" autoplay playsinline muted></video>
-    <img id="preview" class="preview" alt="Vista previa del alimento">
-    <input id="imageInput" type="file" accept="image/*" capture="environment" class="hidden">
-    <div class="actions">
-      <button id="cameraButton" type="button">Abrir cámara</button>
-      <button id="captureButton" type="button" class="secondary" disabled>Hacer foto</button>
-      <button id="chooseButton" type="button" class="secondary">Elegir imagen</button>
-      <button id="analyzeButton" type="button" disabled>Analizar</button>
+    <h2>📸 Analizar alimento</h2>
+    <div class="cameraWrap">
+      <div class="placeholder" id="placeholder">Activa la cámara o selecciona una foto del alimento.</div>
+      <video id="video" autoplay playsinline muted></video>
+      <img id="preview" alt="Vista previa del alimento">
     </div>
-    <div id="cameraStatus" class="status" role="status"></div>
-    <div id="analysisResult" class="result" aria-live="polite"></div>
+    <div class="actions">
+      <button id="startCamera">Activar cámara</button>
+      <button id="capture" class="secondary" disabled>Hacer foto</button>
+      <button id="stopCamera" class="secondary" disabled>Apagar cámara</button>
+      <label class="filelabel secondary" for="imageFile">Subir foto</label>
+      <input id="imageFile" type="file" accept="image/*" capture="environment" hidden>
+      <button id="analyze" disabled>Analizar alimento</button>
+    </div>
+    <div id="status" role="status">Esperando una foto.</div>
   </section>
 
-  <section class="panel">
-    <h2>💬 Chat IA</h2>
-    <p class="muted">Pregunta sobre alimentos, conservación o recetas.</p>
-    <textarea id="chatQuestion" maxlength="2000" placeholder="Escribe tu pregunta (máximo 2000 caracteres)"></textarea>
-    <div class="actions"><button id="sendButton" type="button">Enviar mensaje</button><button id="clearChatButton" type="button" class="secondary">Limpiar</button></div>
-    <div id="chatStatus" class="status" role="status"></div>
-    <div id="chatResult" class="result" aria-live="polite"></div>
+  <section class="panel result" id="resultPanel">
+    <h2>🔎 Resultado del análisis</h2>
+    <div class="resultGrid">
+      <div class="stat"><small>Alimento</small><strong id="foodName">—</strong></div>
+      <div class="stat"><small>Estado</small><strong id="foodState">—</strong></div>
+      <div class="stat"><small>Moho detectado</small><strong id="moldState">—</strong></div>
+    </div>
+    <p id="analysisSummary"></p>
+    <div id="moldWarning" class="warning" hidden>Se ha detectado posible moho. No consumas este alimento. Por seguridad, no se muestran recetas.</div>
+    <div id="recipeSection">
+      <h2>🥗 Recetas recomendadas</h2>
+      <div id="recipes" class="recipes"></div>
+    </div>
+    <p class="chatHint">El chat ya conoce este análisis. Puedes preguntarle por el alimento, su estado o las recetas.</p>
   </section>
 
-  <section class="panel">
-    <h2>🍽️ Recetas</h2>
-    <p class="muted">Ideas sencillas para aprovechar alimentos.</p>
-    <div class="recipe"><strong>Ensalada de tomate y pepino</strong><p class="muted">Tomate, pepino, aceite de oliva y una pizca de sal. Lava, corta y mezcla.</p></div>
-    <div class="recipe"><strong>Zanahorias asadas</strong><p class="muted">Zanahorias, aceite de oliva y especias. Corta, mezcla y hornea hasta que estén tiernas.</p></div>
-    <div class="recipe"><strong>Manzana con yogur</strong><p class="muted">Manzana lavada y troceada con yogur natural y canela.</p></div>
+  <section class="panel wide">
+    <h2>💬 Chat FoodScanAI</h2>
+    <div class="chatlog" id="chatLog" aria-live="polite">
+      <div class="bubble bot">¡Hola! Soy FoodScanAI. Analiza un alimento y después podrás preguntarme qué has analizado, cómo está o qué puedes preparar.</div>
+    </div>
+    <form id="chatForm" class="chatrow">
+      <input id="chatInput" maxlength="2000" placeholder="Escribe tu pregunta..." autocomplete="off" required>
+      <button id="sendChat" type="submit">Enviar</button>
+    </form>
+    <p class="chatHint">El chat utiliza el resultado del análisis actual como contexto. No sustituye una revisión profesional de seguridad alimentaria.</p>
   </section>
-  <footer>FoodScanAI PRO 2.0 · La IA puede equivocarse. No consumas alimentos dudosos basándote solo en el análisis.</footer>
 </main>
-<script src="./script.js" defer></script>
+<script src="./script.js"></script>
 </body>
 </html>
