@@ -1,0 +1,27 @@
+FOODSCANAI PRO 2.0 - ARCHIVOS RECREADOS
+
+Estructura que debes subir a la raíz del mismo repositorio de GitHub:
+
+index.html
+script.js
+package.json
+api/
+  analyze.js
+  chat.js
+
+CONFIGURACIÓN EN VERCEL
+- Mantén GROQ_API_KEY como variable de entorno (la clave va SOLO en Vercel, nunca en index.html).
+- Opcional: GROQ_MODEL para indicar el identificador exacto del modelo habilitado en tu cuenta.
+- Opcional: ALLOWED_ORIGIN para limitar CORS al dominio de tu web.
+- Después de subir los archivos, espera a que Vercel termine el nuevo despliegue.
+
+IMPORTANTE SOBRE EL MODELO
+El código usa por defecto qwen/qwen3.8-27b porque ese fue el modelo indicado en el proyecto. El proveedor debe tener habilitado ese identificador y aceptar imágenes para el endpoint de análisis. Si Groq responde que el modelo no existe o no admite imágenes, configura GROQ_MODEL con el identificador compatible que te muestre tu panel del proveedor. No pegues aquí tu clave API.
+
+PRUEBA
+1. Abre la URL de Vercel, no una copia antigua de GitHub Pages.
+2. Prueba primero el chat.
+3. Después abre la cámara, haz una foto y pulsa Analizar.
+4. Si aparece un error, copia el texto exacto. No compartas claves API.
+
+Este paquete recrea una versión funcional base con tema, cámara, captura, selección de imagen, análisis IA, chat IA y recetas sencillas. No incluye todavía el catálogo completo de recetas ni el modelo local offline.
