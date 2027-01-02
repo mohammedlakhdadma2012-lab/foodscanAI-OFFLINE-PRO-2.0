@@ -1,5 +1,22 @@
 
 export default async function handler(req, res) {
+
+  const allowedOrigin =
+    "https://mohammedlakhdadma2012-lab.github.io";
+
+  const origin = req.headers.origin;
+
+  if (origin === allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+  }
+
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({
       error: "Método no permitido"
@@ -36,7 +53,7 @@ export default async function handler(req, res) {
     const mimeType = match[1];
     const base64Image = match[2];
 
-    if (base64Image.length > 10_000_000) {
+    if (base64Image.length > 10000000) {
       return res.status(413).json({
         error: "La imagen es demasiado grande"
       });
@@ -60,7 +77,7 @@ export default async function handler(req, res) {
               content: [
                 {
                   type: "text",
-                  text: "Analiza este alimento en español. Identifica el alimento si puedes y describe únicamente lo que se aprecia en la imagen: aspecto, maduración y posibles señales visibles de moho o deterioro. Separa observaciones de suposiciones. No asegures que sea seguro para comer. Si no puedes identificarlo, dilo."
+                  text: "Analiza este alimento en español. Identifica el alimento y describe su aspecto, maduración y posibles señales visibles de moho o deterioro. Separa observaciones de suposiciones. No asegures que sea seguro para comer."
                 },
                 {
                   type: "image_url",
@@ -79,14 +96,12 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       console.error("Groq error:", data);
-
       return res.status(502).json({
-        error: data.error?.message || "Error al analizar la imagen"
+        error: data.error?.message || "Error de Groq"
       });
     }
 
-    const analysis =
-      data.choices?.[0]?.message?.content;
+    const analysis = data.choices?.[0]?.message?.content;
 
     if (!analysis) {
       return res.status(502).json({
