@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#173d32">
+<meta name="description" content="FoodScanAI PRO 2.0">
 <title>FoodScanAI PRO 2.0</title>
 
 <style>
@@ -51,15 +53,8 @@ button {
   font-size:14px;
   font-weight:bold;
 }
-.theme {
-  background:#31594b;
-  color:white;
-}
-main {
-  max-width:750px;
-  margin:auto;
-  padding:16px;
-}
+.theme {background:#31594b;color:white}
+main {max-width:750px;margin:auto;padding:16px}
 .panel {
   background:var(--panel);
   border:1px solid var(--border);
@@ -83,8 +78,7 @@ h3 {margin-top:0}
   height:100%;
   object-fit:contain;
 }
-.camera video {display:none}
-.camera img {display:none}
+.camera video,.camera img {display:none}
 .placeholder {color:white;text-align:center}
 .actions {
   display:flex;
@@ -93,12 +87,16 @@ h3 {margin-top:0}
   margin-top:12px;
 }
 .primary {background:var(--green);color:white}
-.secondary {background:var(--border);color:var(--text)}
+.secondary {
+  background:var(--border);
+  color:var(--text);
+}
 button:disabled {opacity:.45;cursor:not-allowed}
 .status {
   color:var(--muted);
   font-size:13px;
   margin-top:12px;
+  overflow-wrap:anywhere;
 }
 .result {
   white-space:pre-wrap;
@@ -106,8 +104,16 @@ button:disabled {opacity:.45;cursor:not-allowed}
   overflow-wrap:anywhere;
 }
 input[type=file] {display:none}
+label.secondary {
+  display:inline-flex;
+  align-items:center;
+  border-radius:10px;
+  padding:12px;
+  cursor:pointer;
+}
 #chatMessages {
-  height:280px;
+  min-height:100px;
+  max-height:350px;
   overflow-y:auto;
   display:flex;
   flex-direction:column;
@@ -124,10 +130,7 @@ input[type=file] {display:none}
 }
 .user {background:var(--green);color:white;align-self:flex-end}
 .bot {background:var(--bg);align-self:flex-start}
-.chatInput {
-  display:flex;
-  gap:8px;
-}
+.chatInput {display:flex;gap:8px}
 .chatInput input {
   flex:1;
   min-width:0;
@@ -198,14 +201,19 @@ footer {
 
   <div id="chatMessages">
     <div class="message bot">
-      ¡Hola! Soy el asistente de FoodScanAI. Puedes preguntarme sobre alimentos, maduración, moho y recetas.
+      ¡Hola! Soy el asistente de FoodScanAI.
+      Puedes preguntarme sobre alimentos,
+      maduración, moho y recetas.
     </div>
   </div>
 
   <div class="chatInput">
-    <input id="chatInput" placeholder="Escribe tu mensaje..." maxlength="4000">
+    <input id="chatInput"
+      placeholder="Escribe tu mensaje..."
+      maxlength="4000">
     <button class="primary" id="send">Enviar</button>
   </div>
+
   <p class="status" id="chatStatus"></p>
 </section>
 
@@ -216,6 +224,17 @@ footer {
 </footer>
 
 <script>
+// =====================================
+// CONFIGURACIÓN DEL SERVIDOR VERCEL
+// =====================================
+
+const API_BASE =
+"https://foodscanai-offline-pro-20-lkw1qspo4-food-scan-ai1.vercel.app";
+
+// =====================================
+// VARIABLES
+// =====================================
+
 const $ = id => document.getElementById(id);
 
 let stream = null;
@@ -227,20 +246,72 @@ const video = $("video");
 const photo = $("photo");
 const canvas = document.createElement("canvas");
 
+// =====================================
+// PETICIONES A VERCEL
+// =====================================
+
+async function apiRequest(endpoint, body) {
+  const response = await fetch(API_BASE + endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+
+  const contentType =
+    response.headers.get("content-type") || "";
+
+  const responseText = await response.text();
+
+  if (!contentType.includes("application/json")) {
+    throw new Error(
+      "El servidor Vercel no devolvió JSON. " +
+      "Comprueba la ruta " + endpoint +
+      " y las funciones de API."
+    );
+  }
+
+  let data;
+
+  try {
+    data = JSON.parse(responseText);
+  } catch {
+    throw new Error("La respuesta del servidor no es JSON válido.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Error del servidor: " + response.status
+    );
+  }
+
+  return data;
+}
+
+// =====================================
 // MODO CLARO / OSCURO
+// =====================================
+
 if (localStorage.getItem("foodscan-theme") === "dark") {
   document.body.classList.add("dark");
 }
 
 $("themeButton").onclick = () => {
   document.body.classList.toggle("dark");
-  const theme = document.body.classList.contains("dark")
-    ? "dark" : "light";
 
-  localStorage.setItem("foodscan-theme", theme);
+  localStorage.setItem(
+    "foodscan-theme",
+    document.body.classList.contains("dark")
+      ? "dark" : "light"
+  );
 };
 
+// =====================================
 // CÁMARA
+// =====================================
+
 async function startCamera() {
   try {
     stopCamera();
@@ -263,11 +334,12 @@ async function startCamera() {
 
     $("capture").disabled = false;
     $("stopCamera").disabled = false;
+
     $("cameraStatus").textContent = "Cámara activa.";
 
   } catch (error) {
     $("cameraStatus").textContent =
-      "No se pudo abrir la cámara: " + error.message;
+      "Error de cámara: " + error.message;
   }
 }
 
@@ -284,57 +356,74 @@ function stopCamera() {
 $("startCamera").onclick = startCamera;
 $("stopCamera").onclick = stopCamera;
 
-// CAPTURAR FOTO
+// =====================================
+// TOMAR FOTO
+// =====================================
+
 $("capture").onclick = () => {
   if (!video.videoWidth) return;
 
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
 
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0);
+  canvas.getContext("2d").drawImage(
+    video, 0, 0
+  );
 
   photoData = canvas.toDataURL("image/jpeg", 0.85);
 
   showPhoto();
   stopCamera();
 
-  $("cameraStatus").textContent = "Fotografía capturada.";
+  $("cameraStatus").textContent =
+    "Fotografía capturada.";
 };
 
 function showPhoto() {
   photo.src = photoData;
   photo.style.display = "block";
   video.style.display = "none";
-  $("placeholder").style.display = "none";
 
+  $("placeholder").style.display = "none";
   $("capture").disabled = true;
   $("retake").hidden = false;
   $("analyze").disabled = false;
 }
 
+// =====================================
 // REPETIR FOTO
+// =====================================
+
 $("retake").onclick = async () => {
   photoData = null;
+
   $("analyze").disabled = true;
   $("retake").hidden = true;
+
   photo.style.display = "none";
   $("placeholder").style.display = "flex";
+
   await startCamera();
 };
 
-// SUBIR FOTO
+// =====================================
+// SUBIR FOTOGRAFÍA
+// =====================================
+
 $("fileInput").onchange = event => {
   const file = event.target.files[0];
+
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
-    $("cameraStatus").textContent = "Selecciona una imagen válida.";
+    $("cameraStatus").textContent =
+      "Selecciona una imagen válida.";
     return;
   }
 
   if (file.size > 10 * 1024 * 1024) {
-    $("cameraStatus").textContent = "La imagen supera los 10 MB.";
+    $("cameraStatus").textContent =
+      "La imagen supera los 10 MB.";
     return;
   }
 
@@ -342,64 +431,86 @@ $("fileInput").onchange = event => {
 
   reader.onload = () => {
     photoData = reader.result;
+
     stopCamera();
     showPhoto();
-    $("cameraStatus").textContent = "Fotografía cargada.";
+
+    $("cameraStatus").textContent =
+      "Fotografía cargada.";
+  };
+
+  reader.onerror = () => {
+    $("cameraStatus").textContent =
+      "No se pudo leer la fotografía.";
   };
 
   reader.readAsDataURL(file);
 };
 
-// ANALIZAR FOTO CON IA
+// =====================================
+// ANALIZAR ALIMENTO CON IA
+// =====================================
+
 $("analyze").onclick = async () => {
   if (!photoData) return;
 
   $("analyze").disabled = true;
-  $("analysisStatus").textContent = "Analizando fotografía...";
+  $("analysisStatus").textContent =
+    "Analizando fotografía con IA...";
+
   $("result").textContent = "";
 
   try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({image:photoData})
-    });
+    const data = await apiRequest(
+      "/api/analyze",
+      {image: photoData}
+    );
 
-    const data = await response.json();
+    lastAnalysis =
+      data.analysis || data.result || data.message || "";
 
-    if (!response.ok) {
-      throw new Error(data.error || "Error de análisis");
-    }
-
-    lastAnalysis = data.analysis || data.result || data.message;
-
-    if (!lastAnalysis) {
-      throw new Error("El servidor no devolvió un análisis.");
+    if (typeof lastAnalysis !== "string" ||
+        !lastAnalysis.trim()) {
+      throw new Error(
+        "El servidor no devolvió un análisis."
+      );
     }
 
     $("result").textContent = lastAnalysis;
-    $("analysisStatus").textContent = "Análisis terminado.";
 
-    // El chat recibe el análisis como contexto
+    $("analysisStatus").textContent =
+      "Análisis terminado correctamente.";
+
+    // Reiniciar el contexto del chat
     chatHistory = [];
 
   } catch (error) {
-    $("analysisStatus").textContent = error.message;
+    $("analysisStatus").textContent =
+      "Error: " + error.message;
   } finally {
     $("analyze").disabled = false;
   }
 };
 
-// CHAT CONECTADO AL ANÁLISIS
+// =====================================
+// MENSAJES DEL CHAT
+// =====================================
+
 function addMessage(text, type) {
   const div = document.createElement("div");
+
   div.className = "message " + type;
   div.textContent = text;
 
   $("chatMessages").appendChild(div);
+
   $("chatMessages").scrollTop =
     $("chatMessages").scrollHeight;
 }
+
+// =====================================
+// CHAT CON IA
+// =====================================
 
 async function sendMessage() {
   const input = $("chatInput");
@@ -408,32 +519,30 @@ async function sendMessage() {
   if (!message) return;
 
   input.value = "";
+
   addMessage(message, "user");
 
   $("send").disabled = true;
-  $("chatStatus").textContent = "FoodScanAI está respondiendo...";
+  $("chatStatus").textContent =
+    "FoodScanAI está respondiendo...";
 
   try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({
-        message,
+    const data = await apiRequest(
+      "/api/chat",
+      {
+        message: message,
         context: lastAnalysis,
         history: chatHistory
-      })
-    });
+      }
+    );
 
-    const data = await response.json();
+    const answer =
+      data.reply || data.response || data.message;
 
-    if (!response.ok) {
-      throw new Error(data.error || "Error en el chat");
-    }
-
-    const answer = data.reply || data.response;
-
-    if (!answer) {
-      throw new Error("No se recibió una respuesta.");
+    if (typeof answer !== "string" || !answer.trim()) {
+      throw new Error(
+        "No se recibió una respuesta del chat."
+      );
     }
 
     addMessage(answer, "bot");
@@ -443,7 +552,6 @@ async function sendMessage() {
       {role:"assistant", content:answer}
     );
 
-    // Mantener un historial reciente para el servidor
     if (chatHistory.length > 20) {
       chatHistory = chatHistory.slice(-20);
     }
@@ -451,25 +559,33 @@ async function sendMessage() {
     $("chatStatus").textContent = "";
 
   } catch (error) {
-    $("chatStatus").textContent = error.message;
+    $("chatStatus").textContent =
+      "Error: " + error.message;
   } finally {
     $("send").disabled = false;
+    input.focus();
   }
 }
 
 $("send").onclick = sendMessage;
 
 $("chatInput").addEventListener("keydown", event => {
-  if (event.key === "Enter") sendMessage();
+  if (event.key === "Enter") {
+    sendMessage();
+  }
 });
 
-// LIMPIEZA DE CÁMARA
+// =====================================
+// LIMPIEZA
+// =====================================
+
 window.addEventListener("pagehide", stopCamera);
 
 if (!navigator.mediaDevices?.getUserMedia) {
   $("cameraStatus").textContent =
     "La cámara requiere HTTPS o localhost.";
 }
+
 </script>
 
 </body>
