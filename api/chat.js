@@ -1,84 +1,50 @@
-const MODEL = "qwen/qwen3.8-27b";
+const MODEL = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
+const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+
+function cors(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+}
 
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  cors(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido." });
 
-  if (req.method === "OPTIONS") return res.status(200).end();
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Método no permitido" });
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return res.status(500).json({ error: "Falta configurar GROQ_API_KEY en Vercel." });
+
+  const message = req.body?.message;
+  if (typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ error: "Escribe una pregunta." });
+  }
+  if (message.length > 2000) {
+    return res.status(400).json({ error: "La pregunta no puede superar los 2000 caracteres." });
   }
 
   try {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({
-        error: "Falta configurar GROQ_API_KEY en Vercel"
-      });
-    }
-
-    const message = req.body?.message;
-    if (typeof message !== "string" || !message.trim() || message.length > 2000) {
-      return res.status(400).json({
-        error: "Escribe una pregunta de hasta 2000 caracteres"
-      });
-    }
-
-    const history = Array.isArray(req.body.history)
-      ? req.body.history.slice(-8)
-          .filter(item =>
-            ["user", "assistant"].includes(item.role) &&
-            typeof item.content === "string"
-          )
-          .map(item => ({
-            role: item.role,
-            content: item.content.slice(0, 1000)
-          }))
-      : [];
-
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          messages: [
-            {
-              role: "system",
-              content: "Eres FoodScanAI. Responde siempre en español, de forma clara y útil, sobre frutas, verduras, recetas, ingredientes, maduración y conservación. Da recetas sencillas. No diagnostiques enfermedades ni asegures que un alimento es seguro basándote solo en una foto. Si hay dudas sobre moho o deterioro, recomienda no consumirlo y consultar a una persona adulta."
-            },
-            ...history,
-            { role: "user", content: message.trim() }
-          ],
-          temperature: 0.5,
-          max_tokens: 700
-        })
-      }
-    );
-
-    const data = await response.json();
-    if (!response.ok) {
-      console.error("Groq chat error:", data);
-      return res.status(502).json({
-        error: data.error?.message || "Error del servicio de IA"
-      });
-    }
-
-    const reply = data.choices?.[0]?.message?.content?.trim();
-    if (!reply) {
-      return res.status(502).json({ error: "La IA no devolvió una respuesta" });
-    }
-
-    return res.status(200).json({ success: true, reply });
-  } catch (error) {
-    console.error("Chat error:", error);
-    return res.status(500).json({
-      error: "Error de conexión con el servicio de IA"
+    const upstream = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        temperature: 0.5,
+        max_tokens: 900,
+        messages: [
+          { role: "system", content: "Eres el asistente de FoodScanAI. Responde en español, de forma clara y breve. Ayuda con identificación general de alimentos, maduración, señales visibles de deterioro y recetas. No garantices que un alimento sea seguro basándote solo en una descripción o foto." },
+          { role: "user", content: message.trim() }
+        ]
+      })
     });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({ error: data.error?.message || "El proveedor de IA rechazó la petición. Comprueba GROQ_MODEL." });
+    }
+    const reply = data.choices?.[0]?.message?.content;
+    if (!reply) return res.status(502).json({ error: "La IA devolvió una respuesta vacía." });
+    return res.status(200).json({ reply });
+  } catch (error) {
+    return res.status(500).json({ error: "No se pudo conectar con el servicio de IA: " + error.message });
   }
 }
