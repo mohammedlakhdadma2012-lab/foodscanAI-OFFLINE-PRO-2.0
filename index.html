@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,576 +5,189 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#173d32">
 <title>FoodScanAI PRO 2.0</title>
-
 <style>
-:root {
-  --bg:#f2f6f3;
-  --panel:#ffffff;
-  --text:#19362c;
-  --muted:#718078;
-  --primary:#173d32;
-  --secondary:#dcebe3;
-  --border:#dce5df;
-}
-
-body.dark {
-  --bg:#102820;
-  --panel:#193b30;
-  --text:#eff8f2;
-  --muted:#b3c8bc;
-  --primary:#83c9a5;
-  --secondary:#294d3d;
-  --border:#365b49;
-}
-
-* {
-  box-sizing:border-box;
-}
-
-body {
-  margin:0;
-  padding:16px;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
-}
-
-header {
-  max-width:850px;
-  margin:10px auto 20px;
-  text-align:center;
-}
-
-h1 {
-  margin-bottom:8px;
-  color:var(--primary);
-}
-
-header p {
-  color:var(--muted);
-}
-
-main {
-  max-width:850px;
-  margin:auto;
-}
-
-.card {
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:20px;
-  padding:20px;
-  margin-bottom:18px;
-}
-
-h2 {
-  font-size:21px;
-  margin-top:0;
-}
-
-button {
-  background:var(--primary);
-  color:white;
-  border:0;
-  border-radius:12px;
-  padding:13px 17px;
-  margin:4px;
-  font-size:15px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-button.secondary {
-  background:var(--secondary);
-  color:var(--text);
-}
-
-button:disabled {
-  opacity:.45;
-  cursor:not-allowed;
-}
-
-video, canvas, #preview {
-  display:block;
-  width:100%;
-  max-height:380px;
-  object-fit:contain;
-  border-radius:15px;
-  background:#101010;
-  margin:12px 0;
-}
-
-.hidden {
-  display:none !important;
-}
-
-.status {
-  color:var(--muted);
-  font-size:14px;
-  margin-top:10px;
-}
-
-.result {
-  white-space:pre-wrap;
-  line-height:1.6;
-  overflow-wrap:anywhere;
-}
-
-input[type="text"] {
-  width:100%;
-  padding:15px;
-  border:1px solid var(--border);
-  border-radius:12px;
-  background:var(--bg);
-  color:var(--text);
-  font-size:16px;
-}
-
-.chat-messages {
-  max-height:350px;
-  overflow-y:auto;
-  margin:15px 0;
-}
-
-.message {
-  padding:13px;
-  border-radius:13px;
-  margin:9px 0;
-  line-height:1.5;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-}
-
-.user {
-  background:var(--secondary);
-}
-
-.bot {
-  background:var(--bg);
-  border:1px solid var(--border);
-}
-
-footer {
-  text-align:center;
-  color:var(--muted);
-  padding:20px;
-  font-size:13px;
-}
+:root{--bg:#f2f6f3;--panel:#fff;--text:#19362c;--muted:#718078;--primary:#173d32;--secondary:#dcebe3;--border:#dce5df}
+body.dark{--bg:#102820;--panel:#193b30;--text:#eff8f2;--muted:#b3c8bc;--primary:#83c9a5;--secondary:#294d3d;--border:#365b49}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{max-width:850px;margin:10px auto 20px;text-align:center}
+h1{color:var(--primary)}header p,.status{color:var(--muted)}
+main{max-width:850px;margin:auto}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:18px}
+h2{font-size:21px}
+button{background:var(--primary);color:white;border:0;border-radius:12px;padding:13px 17px;margin:4px;font-size:15px;font-weight:bold;cursor:pointer}
+button.secondary{background:var(--secondary);color:var(--text)}
+button:disabled{opacity:.45;cursor:not-allowed}
+video,#preview{display:block;width:100%;max-height:380px;object-fit:contain;border-radius:15px;background:#101010;margin:12px 0}
+.hidden{display:none!important}
+.result{white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+input[type=text]{width:100%;padding:15px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px}
+.chat-messages{max-height:350px;overflow-y:auto;margin:15px 0}
+.message{padding:13px;border-radius:13px;margin:9px 0;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:var(--secondary)}.bot{background:var(--bg);border:1px solid var(--border)}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:13px}
 </style>
 </head>
-
 <body>
-
 <header>
-  <h1>🥗 FoodScanAI PRO 2.0</h1>
-  <p>Reconoce alimentos y descubre recetas</p>
-  <button class="secondary" id="themeButton">
-    🌙 Cambiar tema
-  </button>
+<h1>🥗 FoodScanAI PRO 2.0</h1>
+<p>Reconoce alimentos y descubre recetas</p>
+<button class="secondary" id="themeButton">🌙 Cambiar tema</button>
 </header>
-
 <main>
-
 <section class="card">
-  <h2>📷 Analizar alimento</h2>
-
-  <div>
-    <button id="startCamera">Abrir cámara</button>
-    <button id="takePhoto" disabled>Tomar foto</button>
-    <button id="retake" class="secondary hidden">Repetir</button>
-    <button id="stopCamera" class="secondary" disabled>
-      Detener cámara
-    </button>
-  </div>
-
-  <video id="video" autoplay playsinline muted class="hidden"></video>
-
-  <canvas id="canvas" class="hidden"></canvas>
-
-  <img id="preview" class="hidden" alt="Fotografía del alimento">
-
-  <div>
-    <label for="fileInput">
-      <button class="secondary" type="button"
-        onclick="document.getElementById('fileInput').click()">
-        🖼️ Subir fotografía
-      </button>
-    </label>
-
-    <input
-      type="file"
-      id="fileInput"
-      accept="image/jpeg,image/png,image/webp"
-      hidden
-    >
-  </div>
-
-  <button id="analyzeButton" disabled>
-    🔬 Analizar con IA
-  </button>
-
-  <p class="status" id="cameraStatus">Esperando fotografía.</p>
+<h2>📷 Analizar alimento</h2>
+<button id="startCamera">Abrir cámara</button>
+<button id="takePhoto" disabled>Tomar foto</button>
+<button id="retake" class="secondary hidden">Repetir</button>
+<button id="stopCamera" class="secondary" disabled>Detener cámara</button>
+<video id="video" autoplay playsinline muted class="hidden"></video>
+<img id="preview" class="hidden" alt="Fotografía del alimento">
+<button class="secondary" type="button" id="choosePhoto">🖼️ Subir fotografía</button>
+<input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+<button id="analyzeButton" disabled>🔬 Analizar con IA</button>
+<p class="status" id="cameraStatus">Esperando fotografía.</p>
 </section>
-
 <section class="card">
-  <h2>🔬 Resultado del análisis</h2>
-  <div id="analysisResult" class="result">
-    Aquí aparecerá el análisis del alimento.
-  </div>
+<h2>🔬 Resultado del análisis</h2>
+<div id="analysisResult" class="result">Aquí aparecerá el análisis del alimento.</div>
 </section>
-
 <section class="card">
-  <h2>💬 Chat FoodScanAI</h2>
-  <p class="status">
-    Pregunta sobre tu alimento y su análisis.
-  </p>
-
-  <div id="chatMessages" class="chat-messages">
-    <div class="message bot">
-      ¡Hola! Soy el asistente de FoodScanAI.
-      Puedes preguntarme sobre alimentos,
-      maduración, moho y recetas.
-    </div>
-  </div>
-
-  <input
-    type="text"
-    id="chatInput"
-    placeholder="Escribe tu mensaje..."
-    maxlength="2000"
-  >
-
-  <button id="sendButton">Enviar mensaje</button>
-
-  <p class="status" id="chatStatus"></p>
+<h2>💬 Chat FoodScanAI</h2>
+<p class="status">Pregunta sobre tu alimento y su análisis.</p>
+<div id="chatMessages" class="chat-messages"><div class="message bot">¡Hola! Soy FoodScanAI. Puedes preguntarme sobre alimentos, maduración, moho y recetas.</div></div>
+<input type="text" id="chatInput" placeholder="Escribe tu mensaje..." maxlength="2000">
+<button id="sendButton">Enviar mensaje</button>
+<p class="status" id="chatStatus"></p>
 </section>
-
 </main>
-
-<footer>
-  FoodScanAI PRO 2.0 · Análisis de alimentos con IA
-</footer>
-
+<footer>FoodScanAI PRO 2.0 · Análisis de alimentos con IA</footer>
 <script>
 "use strict";
-
-// CONEXIÓN CON VERCEL
-const API_BASE =
-  "https://foodscanai-offline-pro-20.vercel.app";
-
-const ANALYZE_URL = API_BASE + "/api/analyze";
-const CHAT_URL = API_BASE + "/api/chat";
-
-// ELEMENTOS
-const video = document.getElementById("video");
-const canvas = document.getElementById("canvas");
-const preview = document.getElementById("preview");
-
-const startCamera = document.getElementById("startCamera");
-const takePhoto = document.getElementById("takePhoto");
-const retake = document.getElementById("retake");
-const stopCamera = document.getElementById("stopCamera");
-const analyzeButton = document.getElementById("analyzeButton");
-
-const fileInput = document.getElementById("fileInput");
-
-const analysisResult = document.getElementById("analysisResult");
-const cameraStatus = document.getElementById("cameraStatus");
-
-const chatInput = document.getElementById("chatInput");
-const sendButton = document.getElementById("sendButton");
-const chatMessages = document.getElementById("chatMessages");
-const chatStatus = document.getElementById("chatStatus");
-
-let cameraStream = null;
-let photoData = null;
-let chatHistory = [];
-let lastAnalysis = "";
-
-// TEMA
-document.getElementById("themeButton").addEventListener("click", () => {
-  document.body.classList.toggle("dark");
-
-  localStorage.setItem(
-    "foodscan-theme",
-    document.body.classList.contains("dark") ? "dark" : "light"
-  );
+const API_BASE="https://foodscanai-offline-pro-20.vercel.app";
+const ANALYZE_URL=API_BASE+"/api/analyze";
+const CHAT_URL=API_BASE+"/api/chat";
+const video=document.getElementById("video");
+const preview=document.getElementById("preview");
+const startCamera=document.getElementById("startCamera");
+const takePhoto=document.getElementById("takePhoto");
+const retake=document.getElementById("retake");
+const stopCamera=document.getElementById("stopCamera");
+const analyzeButton=document.getElementById("analyzeButton");
+const fileInput=document.getElementById("fileInput");
+const analysisResult=document.getElementById("analysisResult");
+const cameraStatus=document.getElementById("cameraStatus");
+const chatInput=document.getElementById("chatInput");
+const sendButton=document.getElementById("sendButton");
+const chatMessages=document.getElementById("chatMessages");
+const chatStatus=document.getElementById("chatStatus");
+let cameraStream=null,photoData=null,chatHistory=[],lastAnalysis="";
+document.getElementById("themeButton").addEventListener("click",()=>{
+ document.body.classList.toggle("dark");
+ localStorage.setItem("foodscan-theme",document.body.classList.contains("dark")?"dark":"light");
 });
+if(localStorage.getItem("foodscan-theme")==="dark")document.body.classList.add("dark");
 
-if (localStorage.getItem("foodscan-theme") === "dark") {
-  document.body.classList.add("dark");
+async function apiRequest(url,body){
+ let response;
+ try{
+  response=await fetch(url,{method:"POST",mode:"cors",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ }catch(error){throw new Error("No se pudo conectar con Vercel. Comprueba CORS e Internet.");}
+ const text=await response.text();let data;
+ try{data=JSON.parse(text);}catch{throw new Error("Vercel no devolvió JSON. Comprueba el despliegue.");}
+ if(!response.ok)throw new Error(data.error||"Error HTTP "+response.status);
+ return data;
 }
-
-// PETICIONES A VERCEL
-async function apiRequest(url, body) {
-  let response;
-
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(body)
-    });
-  } catch (error) {
-    throw new Error(
-      "No se puede conectar con Vercel. Comprueba CORS y la conexión a Internet."
-    );
-  }
-
-  const text = await response.text();
-
-  let data;
-
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error(
-      "Vercel no devolvió JSON. Comprueba el despliegue y la dirección de la API."
-    );
-  }
-
-  if (!response.ok) {
-    throw new Error(data.error || "Error del servidor: " + response.status);
-  }
-
-  return data;
-}
-
-// CÁMARA
-startCamera.addEventListener("click", async () => {
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("La cámara no está disponible en este navegador.");
-    }
-
-    cameraStatus.textContent = "Abriendo cámara...";
-
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: "environment" }
-      },
-      audio: false
-    });
-
-    video.srcObject = cameraStream;
-    video.classList.remove("hidden");
-    preview.classList.add("hidden");
-
-    await video.play();
-
-    takePhoto.disabled = false;
-    stopCamera.disabled = false;
-
-    cameraStatus.textContent = "Cámara activada.";
-
-  } catch (error) {
-    cameraStatus.textContent = error.message;
-  }
-});
-
-// TOMAR FOTO
-takePhoto.addEventListener("click", () => {
-  if (!cameraStream || !video.videoWidth) {
-    cameraStatus.textContent = "La cámara todavía no está preparada.";
-    return;
-  }
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  const context = canvas.getContext("2d");
-  context.drawImage(video, 0, 0);
-
-  photoData = canvas.toDataURL("image/jpeg", 0.8);
-
-  showPhoto();
-  stopCameraStream();
-
-  cameraStatus.textContent = "Fotografía capturada.";
-});
-
-function showPhoto() {
-  preview.src = photoData;
-  preview.classList.remove("hidden");
-  video.classList.add("hidden");
-
-  analyzeButton.disabled = false;
-  retake.classList.remove("hidden");
-}
-
-function stopCameraStream() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
-  }
-
-  video.srcObject = null;
-  takePhoto.disabled = true;
-  stopCamera.disabled = true;
-}
-
-stopCamera.addEventListener("click", () => {
-  stopCameraStream();
-  cameraStatus.textContent = "Cámara detenida.";
-});
-
-// REPETIR FOTO
-retake.addEventListener("click", async () => {
-  photoData = null;
-  analyzeButton.disabled = true;
-  preview.classList.add("hidden");
-  retake.classList.add("hidden");
-
-  cameraStatus.textContent = "Puedes tomar otra fotografía.";
-
-  startCamera.click();
-});
-
-// SUBIR FOTO
-fileInput.addEventListener("change", event => {
-  const file = event.target.files[0];
-
-  if (!file) return;
-
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    cameraStatus.textContent = "Formato no válido. Usa JPG, PNG o WEBP.";
-    return;
-  }
-
-  if (file.size > 7 * 1024 * 1024) {
-    cameraStatus.textContent = "La imagen es demasiado grande. Máximo 7 MB.";
-    return;
-  }
-
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    photoData = reader.result;
-
-    stopCameraStream();
-    showPhoto();
-
-    cameraStatus.textContent = "Fotografía cargada.";
+function compressImage(source){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{
+   const scale=Math.min(1,1280/Math.max(img.width,img.height));
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+   canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+   resolve(canvas.toDataURL("image/jpeg",0.7));
   };
-
-  reader.onerror = () => {
-    cameraStatus.textContent = "No se pudo leer la fotografía.";
-  };
-
-  reader.readAsDataURL(file);
-});
-
-// ANALIZAR FOTO CON IA
-analyzeButton.addEventListener("click", async () => {
-  if (!photoData) {
-    cameraStatus.textContent = "Primero toma o sube una fotografía.";
-    return;
-  }
-
-  analyzeButton.disabled = true;
-  analysisResult.textContent = "Analizando alimento con IA...";
-
-  try {
-    const data = await apiRequest(ANALYZE_URL, {
-      image: photoData
-    });
-
-    const result =
-      data.analysis || data.result || data.message;
-
-    if (!result) {
-      throw new Error("La IA no ha devuelto ningún análisis.");
-    }
-
-    lastAnalysis = result;
-    analysisResult.textContent = result;
-
-    cameraStatus.textContent = "Análisis terminado.";
-
-  } catch (error) {
-    analysisResult.textContent = "Error: " + error.message;
-    cameraStatus.textContent = "No se pudo completar el análisis.";
-
-  } finally {
-    analyzeButton.disabled = false;
-  }
-});
-
-// CHAT
-function addMessage(text, type) {
-  const message = document.createElement("div");
-
-  message.className = "message " + type;
-  message.textContent = text;
-
-  chatMessages.appendChild(message);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  img.onerror=()=>reject(new Error("No se pudo procesar la imagen."));
+  img.src=source;
+ });
 }
-
-async function sendMessage() {
-  const message = chatInput.value.trim();
-
-  if (!message || sendButton.disabled) return;
-
-  addMessage(message, "user");
-
-  chatInput.value = "";
-  sendButton.disabled = true;
-  chatStatus.textContent = "FoodScanAI está respondiendo...";
-
-  try {
-    const history = chatHistory.slice(-8);
-
-    const data = await apiRequest(CHAT_URL, {
-      message: lastAnalysis
-        ? "Análisis anterior del alimento:\n" +
-          lastAnalysis +
-          "\n\nPregunta del usuario: " + message
-        : message,
-      history: history
-    });
-
-    const reply = data.reply || data.response;
-
-    if (!reply) {
-      throw new Error("La IA no ha devuelto una respuesta.");
-    }
-
-    addMessage(reply, "bot");
-
-    chatHistory.push(
-      { role: "user", content: message },
-      { role: "assistant", content: reply }
-    );
-
-    chatHistory = chatHistory.slice(-8);
-
-    chatStatus.textContent = "";
-
-  } catch (error) {
-    chatStatus.textContent = "Error: " + error.message;
-
-  } finally {
-    sendButton.disabled = false;
-    chatInput.focus();
-  }
+function stopCameraStream(){
+ if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+ video.srcObject=null;takePhoto.disabled=true;stopCamera.disabled=true;
 }
-
-sendButton.addEventListener("click", sendMessage);
-
-chatInput.addEventListener("keydown", event => {
-  if (event.key === "Enter") {
-    sendMessage();
-  }
+startCamera.addEventListener("click",async()=>{
+ try{
+  cameraStatus.textContent="Abriendo cámara...";
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("La cámara no está disponible.");
+  stopCameraStream();
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  video.srcObject=cameraStream;video.classList.remove("hidden");preview.classList.add("hidden");
+  await video.play();takePhoto.disabled=false;stopCamera.disabled=false;
+  cameraStatus.textContent="Cámara activada.";
+ }catch(error){cameraStatus.textContent=error.message;}
 });
-
-// CERRAR CÁMARA AL SALIR
-window.addEventListener("pagehide", stopCameraStream);
-
+stopCamera.addEventListener("click",()=>{stopCameraStream();cameraStatus.textContent="Cámara detenida.";});
+function showPhoto(){
+ preview.src=photoData;preview.classList.remove("hidden");video.classList.add("hidden");
+ analyzeButton.disabled=false;retake.classList.remove("hidden");
+}
+takePhoto.addEventListener("click",()=>{
+ if(!cameraStream||!video.videoWidth){cameraStatus.textContent="La cámara no está preparada.";return;}
+ const canvas=document.createElement("canvas");
+ const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+ canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+ canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+ photoData=canvas.toDataURL("image/jpeg",0.7);showPhoto();stopCameraStream();
+ cameraStatus.textContent="Fotografía capturada.";
+});
+retake.addEventListener("click",()=>{photoData=null;analyzeButton.disabled=true;preview.classList.add("hidden");retake.classList.add("hidden");startCamera.click();});
+document.getElementById("choosePhoto").addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",event=>{
+ const file=event.target.files[0];if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){cameraStatus.textContent="Formato no válido.";fileInput.value="";return;}
+ if(file.size>10*1024*1024){cameraStatus.textContent="La imagen original supera 10 MB.";fileInput.value="";return;}
+ cameraStatus.textContent="Procesando fotografía...";
+ const reader=new FileReader();
+ reader.onload=async()=>{try{photoData=await compressImage(reader.result);stopCameraStream();showPhoto();cameraStatus.textContent="Fotografía cargada.";}catch(error){cameraStatus.textContent=error.message;}};
+ reader.onerror=()=>{cameraStatus.textContent="No se pudo leer la fotografía.";};
+ reader.readAsDataURL(file);
+});
+analyzeButton.addEventListener("click",async()=>{
+ if(!photoData)return;
+ analyzeButton.disabled=true;analysisResult.textContent="Analizando alimento con IA...";
+ try{
+  const data=await apiRequest(ANALYZE_URL,{image:photoData});
+  const result=data.analysis||data.result||data.message;
+  if(!result)throw new Error("La IA no devolvió ningún análisis.");
+  lastAnalysis=result;analysisResult.textContent=result;cameraStatus.textContent="Análisis terminado.";
+ }catch(error){analysisResult.textContent="Error: "+error.message;}
+ finally{analyzeButton.disabled=false;}
+});
+function addMessage(text,type){
+ const element=document.createElement("div");element.className="message "+type;element.textContent=text;
+ chatMessages.appendChild(element);chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+async function sendMessage(){
+ const message=chatInput.value.trim();if(!message||sendButton.disabled)return;
+ addMessage(message,"user");chatInput.value="";sendButton.disabled=true;chatStatus.textContent="FoodScanAI está respondiendo...";
+ try{
+  const prefix=lastAnalysis?"Análisis anterior: ":"";
+  const available=Math.max(0,2000-message.length-prefix.length-1);
+  const context=lastAnalysis?lastAnalysis.slice(0,Math.min(900,available)):"";
+  const chatMessage=context?prefix+context+"\nPregunta: "+message:message;
+  const data=await apiRequest(CHAT_URL,{message:chatMessage,history:chatHistory.slice(-8)});
+  const reply=data.reply||data.response;
+  if(!reply)throw new Error("La IA no devolvió una respuesta.");
+  addMessage(reply,"bot");
+  chatHistory.push({role:"user",content:message},{role:"assistant",content:reply});
+  chatHistory=chatHistory.slice(-8);chatStatus.textContent="";
+ }catch(error){chatStatus.textContent="Error: "+error.message;}
+ finally{sendButton.disabled=false;chatInput.focus();}
+}
+sendButton.addEventListener("click",sendMessage);
+chatInput.addEventListener("keydown",event=>{if(event.key==="Enter")sendMessage();});
+window.addEventListener("pagehide",stopCameraStream);
 </script>
-
 </body>
 </html>
-
