@@ -1,27 +1,37 @@
-FOODSCANAI PRO 2.0 - ARCHIVOS RECREADOS
+FOODSCANAI PRO 2.0 - VERSION CORREGIDA
 
-Estructura que debes subir a la raíz del mismo repositorio de GitHub:
+ARCHIVOS
+- index.html
+- script.js
+- api/analyze.js
+- api/chat.js
+- package.json
+- vercel.json
 
-index.html
-script.js
-package.json
-api/
-  analyze.js
-  chat.js
+INSTALACION EN VERCEL
+1. Sube todos los archivos y la carpeta api a la raíz del proyecto de GitHub conectado a Vercel.
+2. En Vercel > Settings > Environment Variables, crea:
+   Nombre: GROQ_API_KEY
+   Valor: tu clave privada de Groq.
+   No pegues la clave en index.html ni en script.js.
+3. Opcionalmente puedes configurar:
+   GROQ_VISION_MODEL = meta-llama/llama-4-scout-17b-16e-instruct
+   GROQ_CHAT_MODEL = qwen/qwen3-32b
+   Los modelos deben estar disponibles en tu cuenta/proveedor. Si el proveedor indica que un modelo no existe o no está habilitado, cambia el valor por un modelo disponible compatible.
+4. Guarda los cambios y realiza un nuevo despliegue (Redeploy).
 
-CONFIGURACIÓN EN VERCEL
-- Mantén GROQ_API_KEY como variable de entorno (la clave va SOLO en Vercel, nunca en index.html).
-- Opcional: GROQ_MODEL para indicar el identificador exacto del modelo habilitado en tu cuenta.
-- Opcional: ALLOWED_ORIGIN para limitar CORS al dominio de tu web.
-- Después de subir los archivos, espera a que Vercel termine el nuevo despliegue.
+IMPORTANTE SOBRE EL DOMINIO
+- Si el frontend también está alojado en Vercel, no cambies API_BASE en script.js.
+- Si el frontend está en GitHub Pages, cambia la URL de API_BASE por el dominio estable de tu proyecto Vercel.
 
-IMPORTANTE SOBRE EL MODELO
-El código usa por defecto qwen/qwen3.8-27b porque ese fue el modelo indicado en el proyecto. El proveedor debe tener habilitado ese identificador y aceptar imágenes para el endpoint de análisis. Si Groq responde que el modelo no existe o no admite imágenes, configura GROQ_MODEL con el identificador compatible que te muestre tu panel del proveedor. No pegues aquí tu clave API.
+FUNCIONES
+- Cámara trasera, captura y subida de imágenes.
+- Análisis visual mediante IA.
+- Recetas automáticas si se identifica el alimento y no se detecta moho ni deterioro.
+- Si se detecta moho, la API fuerza recipes=[] y la web oculta las recetas.
+- Chat con historial y contexto del último análisis: por ejemplo, "¿Qué he analizado?".
 
-PRUEBA
-1. Abre la URL de Vercel, no una copia antigua de GitHub Pages.
-2. Prueba primero el chat.
-3. Después abre la cámara, haz una foto y pulsa Analizar.
-4. Si aparece un error, copia el texto exacto. No compartas claves API.
-
-Este paquete recrea una versión funcional base con tema, cámara, captura, selección de imagen, análisis IA, chat IA y recetas sencillas. No incluye todavía el catálogo completo de recetas ni el modelo local offline.
+SEGURIDAD Y LIMITACIONES
+- La clave de Groq se guarda solo en Vercel.
+- La detección visual no garantiza que un alimento sea seguro. No consumas alimentos con moho o signos de deterioro.
+- La API de análisis necesita un modelo multimodal con visión. Un modelo solo de texto no puede analizar la foto.
